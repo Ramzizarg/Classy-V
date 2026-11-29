@@ -41,6 +41,7 @@ export function ProgressivePriceMeter({
 }) {
   const [data, setData] = useState<PublicPayload>(initial ?? emptyPayload(fallbackPrice));
   const [unlocked, setUnlocked] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const levelRef = useRef(initial?.level ?? 0);
   const announcedRef = useRef(false);
   const onUpdateRef = useRef(onUpdate);
@@ -56,6 +57,7 @@ export function ProgressivePriceMeter({
 
   useEffect(() => {
     let cancelled = false;
+    let flashTimer: number | undefined;
 
     const pull = async () => {
       try {
@@ -74,6 +76,12 @@ export function ProgressivePriceMeter({
         levelRef.current = payload.level;
         setData(payload);
         onUpdateRef.current?.(payload);
+
+        setFresh(true);
+        window.clearTimeout(flashTimer);
+        flashTimer = window.setTimeout(() => {
+          if (!cancelled) setFresh(false);
+        }, 900);
       } catch {
         /* keep last good state */
       }
@@ -88,6 +96,7 @@ export function ProgressivePriceMeter({
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      window.clearTimeout(flashTimer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -98,18 +107,36 @@ export function ProgressivePriceMeter({
   const interval = Math.max(1, data.milestoneInterval);
   const ticks = Array.from({ length: interval }, (_, index) => index < completed);
   const increment = data.priceIncrement ?? Math.max(0, data.nextPrice - data.currentPrice);
+  const almost = completed / interval >= 0.7;
 
   return (
-    <aside className="prog-meter" aria-live="polite">
+    <aside
+      className={[
+        "prog-meter",
+        unlocked ? "prog-meter--unlock" : "",
+        almost ? "prog-meter--hot" : "",
+        fresh ? "prog-meter--fresh" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-live="polite"
+    >
       <div className="prog-meter__head">
-        <p className="prog-meter__kicker">The price goes up</p>
+        <div className="prog-meter__title-row">
+          <span className="prog-meter__live">
+            <span className="prog-meter__live-dot" aria-hidden />
+            <span className="prog-meter__live-label">Live</span>
+          </span>
+          <p className="prog-meter__kicker">The price goes up</p>
+        </div>
         {unlocked ? (
           <p className="prog-meter__unlock" role="status">
             New price — {formatPrice(data.currentPrice)}
           </p>
         ) : (
           <p className="prog-meter__rule">
-            +{formatIncrement(increment)} DT every {interval} delivered
+            <span className="prog-meter__delta">+{formatIncrement(increment)} DT</span>
+            {" "}every {interval} delivered
           </p>
         )}
       </div>
@@ -122,13 +149,29 @@ export function ProgressivePriceMeter({
         aria-valuenow={completed}
         aria-label={`${completed} of ${interval} orders toward the next price`}
       >
-        {ticks.map((filled, index) => (
-          <span
-            key={index}
-            className={`prog-meter__tick${filled ? " prog-meter__tick--on" : ""}`}
-            style={{ transitionDelay: `${Math.min(index, 9) * 28}ms` }}
-          />
-        ))}
+        {ticks.map((filled, index) => {
+          const isNext = !filled && index === completed;
+          return (
+            <span
+              key={index}
+              className={[
+                "prog-meter__tick",
+                filled ? "prog-meter__tick--on" : "",
+                isNext ? "prog-meter__tick--next" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              style={{ transitionDelay: `${Math.min(index, 9) * 28}ms` }}
+              aria-hidden
+            >
+              {filled ? (
+                <svg className="prog-meter__check" viewBox="0 0 12 12" aria-hidden>
+                  <path d="M2.2 6.2 4.8 8.8 9.8 3.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" />
+                </svg>
+              ) : null}
+            </span>
+          );
+        })}
       </div>
 
       <div className="prog-meter__meta">
@@ -136,10 +179,6 @@ export function ProgressivePriceMeter({
           {completed}
           <span className="prog-meter__slash">/</span>
           {interval}
-        </span>
-        <span className="prog-meter__dot" aria-hidden />
-        <span className="prog-meter__remain">
-          {data.remaining === 1 ? "1 left" : `${data.remaining} left`}
         </span>
         <span className="prog-meter__dot" aria-hidden />
         <span className="prog-meter__next">

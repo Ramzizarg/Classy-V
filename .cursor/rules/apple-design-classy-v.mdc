@@ -1,0 +1,34 @@
+---
+description: Apply Apple HIG UX quality to CLASSY V storefront UI work, without turning the brand into a generic iOS app.
+globs: src/components/**/*.{tsx,css},src/app/**/*.{tsx,css},src/app/globals.css
+alwaysApply: false
+---
+
+# CLASSY V + Apple Design
+
+When reviewing or improving storefront UX/UI, follow the project skill at `.cursor/skills/apple-design/SKILL.md` (same as `.agents/skills/apple-design`).
+
+## How to use it here
+
+1. Read the skill’s always-load HIG pages, then the relevant component/pattern pages.
+2. Prefer **principles** that translate to the web: clarity, hierarchy, touch targets, feedback, loading, forms, accessibility, motion restraint, empty/error states.
+3. Translate Apple vocabulary into this stack: **Next.js App Router + React + CSS** (not SwiftUI / UIKit / Flutter).
+
+## CLASSY V brand constraints (do not violate)
+
+- Keep the premium streetwear identity: black / white / grey, minimal, “NOT FOR EVERYONE.”
+- Do **not** restyle the site as Liquid Glass, SF Pro system UI, iOS tab bars, or generic Apple Marketing templates.
+- Do **not** replace Classy V typography, splash, or product-page composition with Apple-default looks.
+- Cards, purple gradients, and dashboard clutter stay banned on marketing/PDP surfaces (existing frontend design rules still win).
+
+## Highest-value audits for this shop
+
+- Product page: price, size, ATC hierarchy; progressive price meter; sticky buy bar; safe areas on mobile
+- Checkout / buy-now: labels, errors, focus, tap targets ≥ 44px, confirmation feedback
+- Cart / drawers: modality, dismiss, scroll lock, empty states
+- Navigation: clear wayfinding without competing with the brand mark
+- Accessibility: contrast, focus rings, reduced motion, screen-reader labels
+
+## Review output
+
+Use the skill’s report format (What / Why with HIG citation / Fix in React+CSS). Sequence fixes: accessibility → clarity → craft.
