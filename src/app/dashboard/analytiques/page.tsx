@@ -30,7 +30,7 @@ import {
   StickyNote,
   Bell,
 } from "lucide-react";
-import { telHref } from "@/lib/phoneValidation";
+import { displayPhone, telHref } from "@/lib/phoneValidation";
 import {
   XDELIVERY_STATUS_FILTERS,
   XDELIVERY_STATUS_LABELS,
@@ -182,10 +182,10 @@ function OrderDetailMeta({ order }: { order: OrderRow }) {
               onClick={(e) => e.stopPropagation()}
               className="text-emerald-700 hover:underline"
             >
-              {order.phone_number}
+              {displayPhone(order.phone_number)}
             </a>
           ) : (
-            order.phone_number
+            displayPhone(order.phone_number)
           )}
         </DetailRow>
       ) : null}
@@ -197,10 +197,10 @@ function OrderDetailMeta({ order }: { order: OrderRow }) {
               onClick={(e) => e.stopPropagation()}
               className="text-emerald-700 hover:underline"
             >
-              {order.phone_number_2}
+              {displayPhone(order.phone_number_2)}
             </a>
           ) : (
-            order.phone_number_2
+            displayPhone(order.phone_number_2)
           )}
         </DetailRow>
       ) : null}
@@ -591,15 +591,15 @@ export default function DashboardAnalytiquesPage() {
   };
 
   const renderCallButton = (order: OrderRow, compact = false) => {
-    const raw = order.phone_number?.trim() ?? "";
-    const href = telHref(raw);
-    if (!raw || !href) return null;
+    const shown = displayPhone(order.phone_number);
+    const href = telHref(order.phone_number);
+    if (!shown || !href) return null;
     return (
       <a
         href={href}
         onClick={(e) => e.stopPropagation()}
-        title={`Call ${raw}`}
-        aria-label={`Call ${raw}`}
+        title={`Call ${shown}`}
+        aria-label={`Call ${shown}`}
         className={`inline-flex items-center justify-center rounded-full bg-emerald-600 text-white transition hover:bg-emerald-700 ${
           compact ? "h-7 w-7" : "h-8 w-8"
         }`}
@@ -610,13 +610,13 @@ export default function DashboardAnalytiquesPage() {
   };
 
   const renderCallLink = (phone: string | null | undefined) => {
-    const raw = phone?.trim() ?? "";
-    const href = telHref(raw);
-    if (!raw || !href) return null;
+    const shown = displayPhone(phone);
+    const href = telHref(phone);
+    if (!shown || !href) return null;
     return (
-      <a href={href} onClick={(e) => e.stopPropagation()} title={`Call ${raw}`} className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
+      <a href={href} onClick={(e) => e.stopPropagation()} title={`Call ${shown}`} className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
         <Phone className="h-3.5 w-3.5" />
-        {raw}
+        {shown}
       </a>
     );
   };

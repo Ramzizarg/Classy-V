@@ -15,10 +15,12 @@ import { clearCheckoutDraft, useCheckoutDraft } from "@/lib/checkoutDraft";
 import {
   CHECKOUT_FIELD_ORDER,
   validateCheckoutRequired,
+  withNormalizedPhones,
   type CheckoutFieldErrors,
   type CheckoutFieldKey,
 } from "@/lib/checkoutValidation";
 import { formatPrice } from "@/lib/format";
+import { normalizePhoneInput } from "@/lib/phoneValidation";
 import { metaCatalogContentId, trackMeta } from "@/lib/metaPixel";
 import { XDELIVERY_GOVERNORATES, delegationsFor } from "@/lib/xdeliveryLocations";
 
@@ -82,7 +84,8 @@ export function CheckoutForm() {
   }, [hydrated, lines, total]);
 
   const update = (key: FieldKey, value: string) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    const nextValue = key === "phone" || key === "phone2" ? normalizePhoneInput(value) : value;
+    setForm((current) => ({ ...current, [key]: nextValue }));
     setFieldErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
@@ -162,7 +165,11 @@ export function CheckoutForm() {
   const tryPlaceOrder = () => {
     if (submitting) return;
 
-    const errors = validateCheckoutRequired(form);
+    const normalized = withNormalizedPhones(form);
+    if (normalized.phone !== form.phone || normalized.phone2 !== form.phone2) {
+      setForm(normalized);
+    }
+    const errors = validateCheckoutRequired(normalized);
     setFieldErrors(errors);
     setError("");
 
@@ -172,12 +179,12 @@ export function CheckoutForm() {
       return;
     }
 
-    void placeOrder();
+    void placeOrder(normalized);
   };
 
-  const placeOrder = async () => {
+  const placeOrder = async (checkoutForm = withNormalizedPhones(form)) => {
     // Hard stop — never hit the API if a required field is still empty.
-    const errors = validateCheckoutRequired(form);
+    const errors = validateCheckoutRequired(checkoutForm);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setSubmitting(false);
@@ -195,14 +202,14 @@ export function CheckoutForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer: {
-            fullName: form.fullName.trim().replace(/\s+/g, " "),
-            email: form.email.trim(),
-            phone: form.phone,
-            phone2: form.phone2.trim() || undefined,
-            address: form.address,
-            governorate: form.governorate,
-            city: form.city,
-            note: form.note,
+            fullName: checkoutForm.fullName.trim().replace(/\s+/g, " "),
+            email: checkoutForm.email.trim(),
+            phone: checkoutForm.phone,
+            phone2: checkoutForm.phone2.trim() || undefined,
+            address: checkoutForm.address,
+            governorate: checkoutForm.governorate,
+            city: checkoutForm.city,
+            note: checkoutForm.note,
           },
           couponCode: coupon?.code ?? null,
           lines,
@@ -382,11 +389,11 @@ export function CheckoutForm() {
                 <input
                   id="co-phone"
                   type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   enterKeyHint="next"
-                  maxLength={20}
-                  placeholder="Phone"
+                  maxLength={8}
+                  placeholder="Phone (8 digits)"
                   aria-invalid={Boolean(fieldErrors.phone)}
                   value={form.phone}
                   onChange={(event) => update("phone", event.target.value)}
@@ -396,7 +403,7 @@ export function CheckoutForm() {
                   <p className="ui-sm mt-1.5 text-danger">{fieldErrors.phone}</p>
                 ) : (
                   <p className="ui-sm mt-1.5 text-muted">
-                    We call this number to confirm your delivery.
+                    8 digits, no +216 — we call this number to confirm delivery.
                   </p>
                 )}
               </div>

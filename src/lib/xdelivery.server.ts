@@ -1,4 +1,5 @@
 import { neonQuery } from "@/lib/neon-db";
+import { toLocalTunisianDigits } from "@/lib/phoneValidation";
 import { matchDelegation, matchGovernorate } from "@/lib/xdeliveryLocations";
 
 const API_BASE = (process.env.XDELIVERY_API_URL || "https://app.x-delivery.io").replace(/\/+$/, "");
@@ -166,11 +167,7 @@ export async function ensureXDeliveryColumns() {
 }
 
 function tunisianPhone(raw: string | null | undefined) {
-  const digits = (raw ?? "").replace(/\D/g, "");
-  if (digits.length === 8) return digits;
-  if (digits.length === 11 && digits.startsWith("216")) return digits.slice(3);
-  if (digits.length > 8) return digits.slice(-8);
-  return digits;
+  return toLocalTunisianDigits(raw ?? "");
 }
 
 function money(value: string | number) {

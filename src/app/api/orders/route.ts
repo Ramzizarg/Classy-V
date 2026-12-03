@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { isValidPhone } from "@/lib/phoneValidation";
+import { isValidPhone, normalizePhoneInput, PHONE_ERROR } from "@/lib/phoneValidation";
 import { isCartLine, shippingCost } from "@/lib/cart";
 import { sendOrderEmails } from "@/lib/sendOrderEmails";
 import { applyCoupon } from "@/lib/coupons.server";
@@ -46,8 +46,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isValidPhone(customer.phone!.toString())) {
-    return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
+  const phone = normalizePhoneInput(customer.phone!.toString());
+  const phone2Raw = normalizePhoneInput(customer.phone2?.toString() ?? "");
+  const phone2 = phone2Raw || undefined;
+  if (!isValidPhone(phone)) {
+    return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
+  }
+  if (phone2 && !isValidPhone(phone2)) {
+    return NextResponse.json({ error: `Second phone: ${PHONE_ERROR}` }, { status: 400 });
   }
 
   const email = customer.email?.toString().trim().toLowerCase() ?? "";
@@ -120,8 +126,8 @@ export async function POST(request: Request) {
     customer: {
       fullName: customer.fullName!.trim(),
       email: email || undefined,
-      phone: customer.phone!.trim(),
-      phone2: customer.phone2?.trim() || undefined,
+      phone,
+      phone2,
       address: customer.address!.trim(),
       governorate: governorateName,
       city,

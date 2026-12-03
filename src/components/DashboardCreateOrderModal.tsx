@@ -497,19 +497,22 @@ export default function DashboardCreateOrderModal({ open, onClose, onCreated, ed
                   Phone
                   <input
                     required
-                    inputMode="tel"
+                    inputMode="numeric"
                     value={phone}
                     onChange={(e) => setPhone(normalizePhoneInput(e.target.value))}
-                    placeholder="+33 6 12 34 56 78"
+                    maxLength={8}
+                    placeholder="22123456"
                     className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black/15"
                   />
                 </label>
                 <label className="block text-xs font-medium text-black">
                   2nd phone <span className="font-normal text-zinc-400">(optional)</span>
                   <input
-                    inputMode="tel"
+                    inputMode="numeric"
                     value={phone2}
                     onChange={(e) => setPhone2(normalizePhoneInput(e.target.value))}
+                    maxLength={8}
+                    placeholder="22123456"
                     className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black/15"
                   />
                 </label>

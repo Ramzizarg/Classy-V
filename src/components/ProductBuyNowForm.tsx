@@ -10,10 +10,12 @@ import {
   CHECKOUT_FIELD_ORDER,
   EMPTY_CHECKOUT_FORM,
   validateCheckoutRequired,
+  withNormalizedPhones,
   type CheckoutFieldErrors,
   type CheckoutFieldKey,
 } from "@/lib/checkoutValidation";
 import { formatPrice } from "@/lib/format";
+import { normalizePhoneInput } from "@/lib/phoneValidation";
 import { metaCatalogContentId, trackMeta } from "@/lib/metaPixel";
 import { XDELIVERY_GOVERNORATES, delegationsFor } from "@/lib/xdeliveryLocations";
 import type { CartLine } from "@/lib/types";
@@ -73,7 +75,8 @@ export function ProductBuyNowForm({
   };
 
   const update = (key: CheckoutFieldKey, value: string) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    const nextValue = key === "phone" || key === "phone2" ? normalizePhoneInput(value) : value;
+    setForm((current) => ({ ...current, [key]: nextValue }));
     setFieldErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
@@ -90,7 +93,11 @@ export function ProductBuyNowForm({
   };
 
   const placeOrder = async () => {
-    const errors = validateCheckoutRequired(form);
+    const checkoutForm = withNormalizedPhones(form);
+    if (checkoutForm.phone !== form.phone || checkoutForm.phone2 !== form.phone2) {
+      setForm(checkoutForm);
+    }
+    const errors = validateCheckoutRequired(checkoutForm);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setSubmitting(false);
@@ -108,14 +115,14 @@ export function ProductBuyNowForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer: {
-            fullName: form.fullName.trim().replace(/\s+/g, " "),
-            email: form.email.trim(),
-            phone: form.phone,
-            phone2: form.phone2.trim() || undefined,
-            address: form.address,
-            governorate: form.governorate,
-            city: form.city,
-            note: form.note,
+            fullName: checkoutForm.fullName.trim().replace(/\s+/g, " "),
+            email: checkoutForm.email.trim(),
+            phone: checkoutForm.phone,
+            phone2: checkoutForm.phone2.trim() || undefined,
+            address: checkoutForm.address,
+            governorate: checkoutForm.governorate,
+            city: checkoutForm.city,
+            note: checkoutForm.note,
           },
           lines,
           expectedSubtotal: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
@@ -165,7 +172,11 @@ export function ProductBuyNowForm({
       onNeedSelection?.();
       return;
     }
-    const errors = validateCheckoutRequired(form);
+    const normalized = withNormalizedPhones(form);
+    if (normalized.phone !== form.phone || normalized.phone2 !== form.phone2) {
+      setForm(normalized);
+    }
+    const errors = validateCheckoutRequired(normalized);
     setFieldErrors(errors);
     setError("");
     const firstInvalid = CHECKOUT_FIELD_ORDER.find((key) => errors[key]);
@@ -231,11 +242,11 @@ export function ProductBuyNowForm({
             <input
               id={fieldId("phone")}
               type="tel"
-              inputMode="tel"
-              autoComplete="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
               enterKeyHint="next"
-              maxLength={20}
-              placeholder="Phone"
+              maxLength={8}
+              placeholder="Phone (8 digits)"
               aria-invalid={Boolean(fieldErrors.phone)}
               value={form.phone}
               onChange={(event) => update("phone", event.target.value)}
