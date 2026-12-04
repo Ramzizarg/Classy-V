@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ProductCountdown } from "@/components/ProductCountdown";
+import { QuickAddDrawer } from "@/components/QuickAddDrawer";
 import { useStore } from "@/components/StoreProvider";
 import { formatPrice } from "@/lib/format";
 import {
@@ -44,8 +45,9 @@ export function LookbookCard({
   const sizeOptions = getSizeOptionsForProduct(product);
   const showSizes = !comingSoon && !soldOut && sizeOptions.some((o) => o.available);
   const [active, setActive] = useState(0);
-  const [sizesOpen, setSizesOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [dropUrgent, setDropUrgent] = useState(false);
+  const closeQuick = useCallback(() => setQuickOpen(false), []);
   /** Packshot = contain; person/lifestyle = cover (fills the cadre). Default cutout avoids flash. */
   const [imageKind, setImageKind] = useState<ProductImageKind>("cutout");
   const touch = useRef<{ x: number; y: number; axis: "none" | "x" | "y" } | null>(null);
@@ -156,10 +158,10 @@ export function LookbookCard({
     openProduct();
   };
 
-  const toggleSizes = (event: React.SyntheticEvent) => {
+  const openQuickAdd = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    setSizesOpen((open) => !open);
+    setQuickOpen(true);
   };
 
   const stepImage = (event: React.MouseEvent, dir: -1 | 1) => {
@@ -173,12 +175,11 @@ export function LookbookCard({
   const isLifestyle = imageKind === "lifestyle";
 
   return (
+    <>
     <article
       className={`lookbook-card${isLifestyle ? " lookbook-card--lifestyle" : " lookbook-card--cutout"}${
-        sizesOpen ? " lookbook-card--sizes-open" : ""
-      }${comingSoon ? " lookbook-card--coming-soon" : ""}${
-        comingSoon && dropUrgent ? " lookbook-card--drop-urgent" : ""
-      }`}
+        comingSoon ? " lookbook-card--coming-soon" : ""
+      }${comingSoon && dropUrgent ? " lookbook-card--drop-urgent" : ""}`}
       data-image-kind={isLifestyle ? "lifestyle" : "cutout"}
       onMouseLeave={(event) => {
         const activeEl = document.activeElement;
@@ -286,16 +287,17 @@ export function LookbookCard({
         {showSizes ? (
           <button
             type="button"
-            className={`lookbook-card__expand${sizesOpen ? " lookbook-card__expand--open" : ""}`}
-            aria-expanded={sizesOpen}
-            aria-label={sizesOpen ? "Hide sizes" : "Show sizes"}
-            onClick={toggleSizes}
+            className={`lookbook-card__expand${quickOpen ? " lookbook-card__expand--open" : ""}`}
+            aria-expanded={quickOpen}
+            aria-label={`Quick add ${product.name}`}
+            onClick={openQuickAdd}
           >
             <span aria-hidden="true">+</span>
           </button>
         ) : null}
       </div>
 
+      {/* Desktop hover size row (mobile uses QuickAddDrawer like home). */}
       {showSizes ? (
         <div className="lookbook-card__sizes" aria-label="Available sizes">
           <div className="lookbook-card__sizes-inner">
@@ -315,7 +317,6 @@ export function LookbookCard({
                   event.stopPropagation();
                   if (!option.available) return;
                   addSizeToCart(option.label);
-                  setSizesOpen(false);
                   (event.currentTarget as HTMLButtonElement).blur();
                 }}
               >
@@ -367,6 +368,8 @@ export function LookbookCard({
         </div>
       ) : null}
     </article>
+    <QuickAddDrawer product={quickOpen ? product : null} onClose={closeQuick} />
+    </>
   );
 }
 
