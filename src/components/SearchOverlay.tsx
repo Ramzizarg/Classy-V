@@ -72,8 +72,12 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
           placeholder="Search"
           enterKeyHint="search"
           type="search"
+          inputMode="search"
+          autoCapitalize="off"
+          autoCorrect="off"
           aria-label="Search products"
           className="search-overlay__input"
+          style={{ fontSize: 16 }}
         />
         <button type="button" onClick={onClose} aria-label="Close search" className="search-overlay__close">
           <CloseGlyph className="h-5 w-5" />

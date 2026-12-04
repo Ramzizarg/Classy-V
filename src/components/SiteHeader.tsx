@@ -62,6 +62,15 @@ export function SiteHeader() {
       return;
     }
 
+    /*
+     * Instagram / Facebook webviews jank hard when React state updates on every
+     * scroll frame. Keep the header pinned there — no retreat listener.
+     */
+    if (isInAppBrowser()) {
+      setHomeRetreat(false);
+      return;
+    }
+
     const sentinel = document.querySelector<HTMLElement>(".home-header-sentinel");
     if (!sentinel) {
       setHomeRetreat(false);
@@ -72,31 +81,6 @@ export function SiteHeader() {
       const headerEl = document.querySelector<HTMLElement>(".site-header");
       return (headerEl?.offsetHeight ?? 72) + 12;
     };
-
-    /*
-     * Instagram's webview often skips the first IntersectionObserver update
-     * after a fling to the bottom, so the bar stays hidden on the way back up.
-     * Read the sentinel directly from scroll instead.
-     */
-    if (isInAppBrowser()) {
-      let frame = 0;
-      const sync = () => {
-        frame = 0;
-        setHomeRetreat(sentinel.getBoundingClientRect().top < headerThreshold());
-      };
-      const onScroll = () => {
-        if (frame) return;
-        frame = window.requestAnimationFrame(sync);
-      };
-      sync();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll);
-      return () => {
-        if (frame) window.cancelAnimationFrame(frame);
-        window.removeEventListener("scroll", onScroll);
-        window.removeEventListener("resize", onScroll);
-      };
-    }
 
     let observer: IntersectionObserver | null = null;
 

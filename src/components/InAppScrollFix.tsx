@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { isInAppBrowser } from "@/lib/inAppBrowser";
 
-const EDGE = 3;
+const EDGE = 2;
 
 function scroller() {
   return document.scrollingElement || document.documentElement;
@@ -27,8 +27,8 @@ function setScroll(y: number) {
 }
 
 /**
- * Instagram / Facebook webviews eat the first pan that leaves the exact top
- * or bottom. Keep a few pixels of headroom so the first scroll-back always moves.
+ * Instagram / Facebook: keep a tiny inset from the exact scroll edges so the
+ * first pan off top/bottom isn't eaten — without fighting the scroll every frame.
  */
 export function InAppScrollFix() {
   useEffect(() => {
@@ -37,11 +37,9 @@ export function InAppScrollFix() {
     const root = document.documentElement;
     root.classList.add("in-app-browser");
 
-    let touching = false;
     let nudging = false;
-    let timer = 0;
 
-    const nudge = () => {
+    const nudgeIfAtEdge = () => {
       if (nudging) return;
       if (document.body.style.overflow === "hidden") return;
 
@@ -50,9 +48,9 @@ export function InAppScrollFix() {
       const y = scrollY();
 
       let next = -1;
-      if (y <= EDGE) next = EDGE;
-      else if (y >= max - EDGE) next = Math.max(EDGE, max - EDGE);
-      if (next < 0 || Math.abs(next - y) < 0.5) return;
+      if (y <= 0.5) next = EDGE;
+      else if (y >= max - 0.5) next = Math.max(EDGE, max - EDGE);
+      if (next < 0 || Math.abs(next - y) < 0.25) return;
 
       nudging = true;
       setScroll(next);
@@ -61,46 +59,27 @@ export function InAppScrollFix() {
       });
     };
 
-    const later = (ms = 16) => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(nudge, ms);
+    const onTouchStart = () => {
+      nudgeIfAtEdge();
     };
 
-    const onStart = () => {
-      touching = true;
-      window.clearTimeout(timer);
-      /* Pre-nudge before the gesture so the first upward pan from bottom works. */
-      nudge();
+    const onTouchEnd = () => {
+      /* One deferred nudge after the gesture — not on every scroll tick. */
+      window.setTimeout(nudgeIfAtEdge, 40);
     };
 
-    const onEnd = () => {
-      touching = false;
-      later(24);
-    };
-
-    const onScroll = () => {
-      if (touching || nudging) return;
-      later(32);
-    };
-
-    document.addEventListener("touchstart", onStart, { passive: true, capture: true });
-    document.addEventListener("touchend", onEnd, { passive: true, capture: true });
-    document.addEventListener("touchcancel", onEnd, { passive: true, capture: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scrollend", nudge);
-    window.addEventListener("pageshow", nudge);
-    window.addEventListener("orientationchange", () => later(80));
-    nudge();
+    document.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
+    document.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("pageshow", nudgeIfAtEdge);
+    nudgeIfAtEdge();
 
     return () => {
-      window.clearTimeout(timer);
       root.classList.remove("in-app-browser");
-      document.removeEventListener("touchstart", onStart, true);
-      document.removeEventListener("touchend", onEnd, true);
-      document.removeEventListener("touchcancel", onEnd, true);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scrollend", nudge);
-      window.removeEventListener("pageshow", nudge);
+      document.removeEventListener("touchstart", onTouchStart, true);
+      document.removeEventListener("touchend", onTouchEnd, true);
+      document.removeEventListener("touchcancel", onTouchEnd, true);
+      window.removeEventListener("pageshow", nudgeIfAtEdge);
     };
   }, []);
 

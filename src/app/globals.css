@@ -210,9 +210,8 @@ body {
   }
 
   /*
-   * Instagram janks on the first upward fling when a fixed hero + filtered
-   * product grid are both compositing. Keep the hero in normal flow and drop
-   * expensive filters while the finger is moving.
+   * Instagram scroll smoothness: keep the hero in normal flow, strip paints
+   * that force main-thread work every frame (filters, blur, infinite spin).
    */
   html.in-app-browser .home-hero-fixed {
     position: relative;
@@ -220,7 +219,7 @@ body {
     left: auto;
     right: auto;
     z-index: 0;
-    transform: none;
+    transform: none !important;
     -webkit-backface-visibility: visible;
     backface-visibility: visible;
     contain: layout paint;
@@ -231,16 +230,31 @@ body {
     display: none;
   }
 
-  html.in-app-browser .home-products {
-    transform: none;
+  html.in-app-browser .home-products,
+  html.in-app-browser .site-header,
+  html.in-app-browser .site-announce {
+    transform: none !important;
     -webkit-backface-visibility: visible;
     backface-visibility: visible;
+    will-change: auto !important;
   }
 
   html.in-app-browser .cv-shop__img,
-  html.in-app-browser.is-scrolling .cv-shop__img,
-  html.in-app-browser.is-scrolling .lookbook-card__img {
+  html.in-app-browser .lookbook-card__img,
+  html.in-app-browser .search-overlay__results .lookbook-card__img,
+  html.in-app-browser img {
     filter: none !important;
+  }
+
+  html.in-app-browser .back-to-top__spin,
+  html.in-app-browser .back-to-top__icon {
+    animation: none !important;
+  }
+
+  html.in-app-browser .lookbook-card,
+  html.in-app-browser .cv-shop__card {
+    content-visibility: visible;
+    contain: none;
   }
 }
 
@@ -835,7 +849,7 @@ html.dashboard-light select option {
 }
 
 .product-price__current {
-  color: #e72400;
+  color: #ffd500;
 }
 
 /* Progressive pricing meter — compact drop signal under product price */
@@ -7775,27 +7789,32 @@ html[data-theme="day"] .lookbook-card__badge:not(.lookbook-card__badge--status) 
 }
 
 .lookbook-card__drop .product-countdown__cell {
-  min-width: 2.6em;
-  gap: 4px;
+  min-width: 2.1em;
+  gap: 2px;
 }
 
 .lookbook-card__drop .product-countdown__value {
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 800;
 }
 
 .lookbook-card__drop .product-countdown__unit {
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 8px;
+  letter-spacing: 0.12em;
 }
 
 .lookbook-card__drop .product-countdown__sep {
-  font-size: 16px;
-  padding: 0 7px;
+  font-size: 12px;
+  padding: 0 4px;
   margin-top: 0.1em;
 }
 
 @media (min-width: 768px) {
+  .lookbook-card__drop .product-countdown__cell {
+    min-width: 2.6em;
+    gap: 4px;
+  }
+
   .lookbook-card__drop .product-countdown__value {
     font-size: 20px;
   }
@@ -7806,6 +7825,7 @@ html[data-theme="day"] .lookbook-card__badge:not(.lookbook-card__badge--status) 
 
   .lookbook-card__drop .product-countdown__sep {
     font-size: 18px;
+    padding: 0 7px;
   }
 }
 
@@ -7945,7 +7965,7 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   font-style: normal;
   line-height: 1.3;
@@ -7964,7 +7984,7 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
 .lookbook-card__price {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   font-style: normal;
   line-height: 1.2;
@@ -8014,14 +8034,19 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   border: 0;
   outline: none;
   background: transparent;
-  font-family: var(--font-gelasio), Gelasio, Georgia, "Times New Roman", serif;
-  /* 16px minimum — Safari zooms focused inputs under 16px. */
-  font-size: 16px;
-  font-style: italic;
-  font-weight: 400;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Hard 16px — Safari zooms any focused field under 16px (incl. type=search). */
+  font-size: 16px !important;
+  font-style: normal;
+  font-weight: 500;
   line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--foreground);
   caret-color: var(--foreground);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  transform: translateZ(0);
 }
 
 .search-overlay__input::placeholder {
@@ -8451,7 +8476,50 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   }
 }
 
-/* Related products on PDP — same dark lookbook tiles as collection. */
+/* Related products on PDP — same black sheet + silhouette as home. */
+.product-related {
+  margin-left: -0.75rem;
+  margin-right: -0.75rem;
+  padding: 28px 14px 40px;
+  background: #000000;
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .product-related {
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 32px 16px 48px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-related {
+    margin-left: -1rem;
+    margin-right: -3rem;
+    padding: 36px 16px 56px 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .product-related {
+    margin-left: -1.5rem;
+    margin-right: -5rem;
+    padding: 40px 24px 64px 24px;
+  }
+}
+
+.product-related .page-title,
+html.product-light .product-page .product-related .page-title,
+html.product-light main .product-related .page-title {
+  color: #ffffff;
+}
+
+.product-related .lookbook-card__copy {
+  align-items: center;
+  text-align: center;
+}
+
 .product-related .lookbook-card__title {
   color: #ffffff;
 }
@@ -8465,14 +8533,14 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
 }
 
 .product-related .lookbook-card__badge:not(.lookbook-card__badge--status) {
-  color: #111111;
-  background: #ffffff;
+  color: #ffffff;
+  background: #000000;
   border: 0;
 }
 
 html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card__badge--status) {
   color: #ffffff;
-  background: #111111;
+  background: #000000;
 }
 
 .product-related .lookbook-card__badge--status {
@@ -8485,10 +8553,12 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
   color: #ffffff;
 }
 
-.product-related .lookbook-card,
 .product-related .lookbook-card__frame,
-.product-related .lookbook-card__media {
+.product-related .lookbook-card__media,
+.product-related .lookbook-card--cutout .lookbook-card__frame,
+.product-related .lookbook-card--cutout .lookbook-card__media {
   overflow: hidden;
+  background: #e8e8e8;
 }
 
 .product-related .lookbook-card--cutout .lookbook-card__img {
@@ -8496,8 +8566,9 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
   object-position: center center;
   padding: 6%;
   filter:
-    drop-shadow(0 0 5px rgb(255 255 255 / 0.45))
-    drop-shadow(0 0 14px rgb(255 255 255 / 0.28));
+    drop-shadow(0 10px 18px rgb(0 0 0 / 0.45))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 0.28))
+    drop-shadow(0 0 12px rgb(255 255 255 / 0.18));
 }
 
 .product-related .lookbook-card--lifestyle .lookbook-card__img {
@@ -8508,23 +8579,23 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
 }
 
 .product-related .lookbook-card__dot {
-  background: rgb(255 255 255 / 0.28);
+  background: rgb(17 17 17 / 0.2);
 }
 
 .product-related .lookbook-card__dot:hover {
-  background: rgb(255 255 255 / 0.55);
+  background: rgb(17 17 17 / 0.45);
 }
 
 .product-related .lookbook-card__dot--active {
-  background: #ffffff;
+  background: #111111;
 }
 
 .product-related .lookbook-card__size {
-  color: #ffffff;
+  color: #111111;
 }
 
 .product-related .lookbook-card__size--gone {
-  color: rgb(255 255 255 / 0.28);
+  color: rgb(17 17 17 / 0.28);
 }
 
 .product-card--catalog {
@@ -10342,8 +10413,7 @@ html[data-theme="day"] .lookbook__title,
 html[data-theme="day"] .lookbook__empty,
 html[data-theme="day"] .lookbook-card__title,
 html[data-theme="day"] .lookbook-hero .lookbook-card__nav,
-html[data-theme="day"] .lookbook-hero .lookbook-card__size,
-html[data-theme="day"] .product-related .lookbook-card__size {
+html[data-theme="day"] .lookbook-hero .lookbook-card__size {
   color: #ffffff;
 }
 
@@ -10369,8 +10439,7 @@ html[data-theme="day"] .lookbook__header {
   border-bottom-color: rgb(17 17 17 / 0.12);
 }
 
-html[data-theme="day"] .lookbook-hero .lookbook-card__size--gone,
-html[data-theme="day"] .product-related .lookbook-card__size--gone {
+html[data-theme="day"] .lookbook-hero .lookbook-card__size--gone {
   color: rgb(17 17 17 / 0.28);
 }
 
@@ -10379,8 +10448,7 @@ html[data-theme="day"] .lookbook-hero .lookbook-card__expand {
   background: #ffffff;
 }
 
-html[data-theme="day"] .lookbook-hero .lookbook-card--cutout .lookbook-card__img,
-html[data-theme="day"] .product-related .lookbook-card--cutout .lookbook-card__img {
+html[data-theme="day"] .lookbook-hero .lookbook-card--cutout .lookbook-card__img {
   object-fit: contain;
   filter:
     drop-shadow(0 0 6px rgb(0 0 0 / 0.55))
@@ -10388,8 +10456,7 @@ html[data-theme="day"] .product-related .lookbook-card--cutout .lookbook-card__i
     drop-shadow(0 0 28px rgb(0 0 0 / 0.18));
 }
 
-html[data-theme="day"] .lookbook-hero .lookbook-card--lifestyle .lookbook-card__img,
-html[data-theme="day"] .product-related .lookbook-card--lifestyle .lookbook-card__img {
+html[data-theme="day"] .lookbook-hero .lookbook-card--lifestyle .lookbook-card__img {
   object-fit: cover;
   padding: 0;
   filter: none;

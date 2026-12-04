@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BRAND_LOGO_SRC } from "@/components/BrandMark";
+import { isInAppBrowser } from "@/lib/inAppBrowser";
 
 const PULL_THRESHOLD = 96;
 const MAX_PULL = 160;
@@ -47,7 +48,8 @@ export function PullToRefresh() {
   const raf = useRef(0);
   const pendingPull = useRef(0);
 
-  const enabled = shouldEnable(pathname);
+  /* Instagram's webview already fights scroll — custom PTR makes it laggy. */
+  const enabled = shouldEnable(pathname) && !isInAppBrowser();
 
   useEffect(() => {
     if (!enabled) return;
