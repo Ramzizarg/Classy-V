@@ -30,7 +30,13 @@ export function AnnouncementBar({ phrases }: { phrases: string[] }) {
       onBlur={() => setPaused(false)}
     >
       <p key={current} className="site-announce__text" aria-live="polite">
-        {current}
+        <span className="site-announce__star" aria-hidden>
+          𖤐
+        </span>
+        <span>{current}</span>
+        <span className="site-announce__star" aria-hidden>
+          𖤐
+        </span>
       </p>
     </div>
   );

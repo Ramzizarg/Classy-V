@@ -9,7 +9,6 @@ import { SearchOverlay } from "@/components/SearchOverlay";
 import { BagGlyph, HeartGlyph, MenuGlyph, SearchGlyph } from "@/components/SocialGlyphs";
 import { SocialLinks } from "@/components/SocialLinks";
 import { useStore } from "@/components/StoreProvider";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { isInAppBrowser } from "@/lib/inAppBrowser";
 import { CATEGORIES, COLLECTIONS } from "@/lib/products";
 
@@ -182,7 +181,6 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center justify-end gap-2 sm:gap-3">
-            <ThemeToggle />
             <Link
               href="/wishlist"
               data-wishlist-target
@@ -256,7 +254,6 @@ export function SiteHeader() {
             >
               <SearchGlyph className="h-5 w-5" />
             </button>
-            <ThemeToggle className="h-5 w-5" />
             <Link
               href="/wishlist"
               data-wishlist-target

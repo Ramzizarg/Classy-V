@@ -208,6 +208,40 @@ body {
   html.in-app-browser body {
     overscroll-behavior-y: contain;
   }
+
+  /*
+   * Instagram janks on the first upward fling when a fixed hero + filtered
+   * product grid are both compositing. Keep the hero in normal flow and drop
+   * expensive filters while the finger is moving.
+   */
+  html.in-app-browser .home-hero-fixed {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    z-index: 0;
+    transform: none;
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+    contain: layout paint;
+    pointer-events: none;
+  }
+
+  html.in-app-browser .home-hero-spacer {
+    display: none;
+  }
+
+  html.in-app-browser .home-products {
+    transform: none;
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+  }
+
+  html.in-app-browser .cv-shop__img,
+  html.in-app-browser.is-scrolling .cv-shop__img,
+  html.in-app-browser.is-scrolling .lookbook-card__img {
+    filter: none !important;
+  }
 }
 
 /* White top hairline — sits on the header so it moves with fixed/sticky chrome. */
@@ -468,6 +502,19 @@ html.product-light .header-shop-nav__link {
   /* Several buttons stand in for links (size guide, shipping policy), so they read as one. */
   button:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/*
+ * iOS Safari zooms the page when a focused text field is under 16px.
+ * Keep editable controls at least 16px on touch phones — look stays the same,
+ * only the computed size changes enough to block the zoom.
+ */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="image"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 
@@ -2626,7 +2673,13 @@ html[data-theme="day"] .product-coming-soon__hint {
 }
 
 .product-countdown--card .product-countdown__value {
-  font-size: 13px;
+  font-size: 18px;
+}
+
+@media (min-width: 768px) {
+  .product-countdown--card .product-countdown__value {
+    font-size: 20px;
+  }
 }
 
 .product-countdown--overlay {
@@ -3798,22 +3851,6 @@ textarea.checkout-field {
 }
 
 /**
- * iOS Safari zooms the page when a focused field is under 16px.
- * Keep text inputs at 16px on phones so typing does not zoom.
- */
-@media (max-width: 1023px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not(
-      [type="submit"]
-    ):not([type="reset"]):not([type="file"]):not([type="hidden"]),
-  textarea,
-  select,
-  .field,
-  .checkout-field {
-    font-size: 16px;
-  }
-}
-
-/**
  * Governorate list. Sits on white like the fields it belongs to.
  */
 .checkout-menu {
@@ -4626,9 +4663,9 @@ textarea.checkout-field {
   margin-top: -20px;
   padding: 22px 14px 56px;
   border-radius: 28px 28px 0 0;
-  background: #ffffff;
-  color: #111111;
-  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14);
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.35);
   /* Own layer above the fixed hero — sheet scrolls independently. */
   transform: translateZ(0);
   -webkit-backface-visibility: hidden;
@@ -4677,7 +4714,7 @@ textarea.checkout-field {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #111111;
+  color: #ffffff;
 }
 
 .home-products__view-all {
@@ -4687,20 +4724,22 @@ textarea.checkout-field {
   flex-shrink: 0;
   min-height: 34px;
   padding: 8px 16px;
-  border-radius: 999px;
-  background: #111111;
-  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 0;
+  background: #ffffff;
+  color: #000000;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: transform 160ms ease, background-color 160ms ease;
+  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
 .home-products__view-all:hover {
-  background: #000000;
+  background: transparent;
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -4710,14 +4749,14 @@ textarea.checkout-field {
   align-items: flex-start;
   gap: 16px;
   padding: 24px 0 8px;
-  color: #111111;
+  color: #ffffff;
 }
 
 /* Try the Look — coverflow of full-body outfits -------------------------------- */
-/* Shop the drop — Represent-style product row under Try the Look. */
+/* Shop the drop — Bey&Bey-style product grid under Try the Look. */
 .cv-shop {
   margin: 28px -14px 0;
-  color: #111111;
+  color: #ffffff;
 }
 
 @media (min-width: 768px) {
@@ -4749,10 +4788,12 @@ textarea.checkout-field {
 .cv-shop__title {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: clamp(22px, 5vw, 34px);
+  font-size: clamp(28px, 7vw, 56px);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.05;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: #ffffff;
 }
 
 .cv-shop__all {
@@ -4760,57 +4801,96 @@ textarea.checkout-field {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #111111;
+  color: #ffffff;
 }
 
-.cv-shop__track {
-  display: flex;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.cv-shop__track::-webkit-scrollbar {
-  display: none;
-}
-
-.cv-shop__card {
-  position: relative;
-  flex: 0 0 46%;
-  min-width: 0;
-  scroll-snap-align: start;
+.cv-shop .shop-toolbar {
+  margin: 0 10px 18px;
+  color: #ffffff;
 }
 
 @media (min-width: 768px) {
-  .cv-shop__card {
-    flex-basis: calc((100% - 6px) / 3.4);
+  .cv-shop .shop-toolbar {
+    margin: 0 20px 22px;
   }
 }
 
 @media (min-width: 1280px) {
-  .cv-shop__card {
-    flex-basis: calc((100% - 10px) / 5.3);
+  .cv-shop .shop-toolbar {
+    margin: 0 28px 24px;
   }
+}
+
+.cv-shop__empty {
+  margin: 0 10px 24px;
+  padding: 28px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.55);
+}
+
+@media (min-width: 768px) {
+  .cv-shop__empty {
+    margin: 0 20px 28px;
+  }
+}
+
+.cv-shop__track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0 22px;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .cv-shop__track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cv-shop__track {
+    gap: 14px;
+    padding: 0 28px;
+  }
+}
+
+.cv-shop__card {
+  position: relative;
+  min-width: 0;
 }
 
 .cv-shop__media {
   position: relative;
   display: block;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   overflow: hidden;
-  background: #f2f2f2;
+  background: #e8e8e8;
 }
 
 .cv-shop__img {
   object-fit: contain;
-  padding: 10%;
-  transition: opacity 0.3s ease;
+  padding: 6%;
+  filter:
+    drop-shadow(0 10px 18px rgb(0 0 0 / 0.45))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 0.28))
+    drop-shadow(0 0 12px rgb(255 255 255 / 0.18));
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+@media (hover: hover) {
+  .cv-shop__card:hover .cv-shop__img {
+    filter:
+      drop-shadow(0 14px 22px rgb(0 0 0 / 0.55))
+      drop-shadow(0 4px 10px rgb(0 0 0 / 0.32))
+      drop-shadow(0 0 16px rgb(255 255 255 / 0.28));
+  }
 }
 
 .cv-shop__img--hover {
@@ -4833,7 +4913,7 @@ textarea.checkout-field {
   left: 10px;
   top: 10px;
   padding: 4px 7px;
-  background: #111111;
+  background: #000000;
   color: #ffffff;
   font-size: 10px;
   font-weight: 700;
@@ -4843,6 +4923,7 @@ textarea.checkout-field {
 
 .cv-shop__frame {
   position: relative;
+  background: #e8e8e8;
 }
 
 .cv-shop__plus {
@@ -4900,55 +4981,83 @@ textarea.checkout-field {
   animation: quick-add-slide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.quick-add__head {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 22px 0 30px;
-}
-
-.quick-add__name {
-  padding-top: 6px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #111111;
-}
-
 .quick-add__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 0;
-  background: transparent;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
   color: #111111;
   cursor: pointer;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
 }
 
 .quick-add__media {
   position: relative;
   flex-shrink: 0;
-  height: min(62vh, 560px);
+  height: min(56vh, 520px);
   background: #f2f2f2;
 }
 
 .quick-add__img {
   object-fit: contain;
-  padding: 72px 8% 20px;
+  padding: 28px 8% 16px;
 }
 
 .quick-add__body {
-  padding: 26px 30px 30px;
+  padding: 18px 30px 30px;
+}
+
+.quick-add__name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 22px;
+  text-align: center;
+  text-decoration: none;
+  color: #111111;
+}
+
+.quick-add__title {
+  max-width: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: #111111;
+}
+
+.quick-add__price {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #111111;
+}
+
+.quick-add__price--soon {
+  color: #e10600;
+}
+
+.quick-add__price--sold {
+  color: #888888;
 }
 
 .quick-add__label {
-  margin: 0 0 18px;
-  font-size: 14px;
+  margin: 0 0 14px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #666666;
 }
 
 .quick-add__sizes {
@@ -5053,25 +5162,38 @@ textarea.checkout-field {
     height: 30px;
   }
 
-  .quick-add__head {
-    padding: 26px 14px 0 18px;
+  .quick-add__close {
+    top: 18px;
+    right: 12px;
   }
 
   .quick-add__media {
-    height: min(54dvh, 480px);
+    height: min(48dvh, 420px);
     border-radius: 18px 18px 0 0;
   }
 
   .quick-add__img {
-    padding: 64px 6% 8px;
+    padding: 36px 6% 10px;
   }
 
   .quick-add__body {
-    padding: 22px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .quick-add__name {
+    margin-bottom: 18px;
+  }
+
+  .quick-add__title {
+    font-size: 18px;
+  }
+
+  .quick-add__price {
+    font-size: 16px;
   }
 
   .quick-add__label {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .quick-add__size {
@@ -5111,77 +5233,117 @@ textarea.checkout-field {
 
 .cv-shop__save {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
   border: 0;
-  background: transparent;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.88);
   color: #111111;
   cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.cv-shop__save:hover {
+  background: #ffffff;
+  transform: scale(1.05);
 }
 
 .cv-shop__save.is-on {
-  color: #e10600;
+  color: #e11d2e;
+}
+
+.cv-shop__save svg {
+  width: 18px;
+  height: 18px;
 }
 
 .cv-shop__copy {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 10px 4px;
-  color: #111111;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 16px;
+  color: #ffffff;
+  text-align: center;
+  text-decoration: none;
 }
 
 .cv-shop__row {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12px;
-  font-weight: 600;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .cv-shop__row {
+    font-size: 20px;
+  }
 }
 
 .cv-shop__name {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: #ffffff;
 }
 
 .cv-shop__price {
   flex-shrink: 0;
+  color: #ffd500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cv-shop__price--soon {
+  color: #e10600;
 }
 
 .cv-shop__colours {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
 }
 
 .cv-shop__swatch {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
 }
 
 .cv-shop__count {
-  margin-left: 3px;
-  font-size: 11px;
-  color: #666666;
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.55);
 }
 
 .cv-look {
-  --cv-look-ink: #151413;
-  --cv-look-muted: #66625c;
+  --cv-look-ink: #ffffff;
+  --cv-look-muted: rgb(255 255 255 / 0.55);
   position: relative;
   margin: 0 -14px;
   padding: 8px 0 12px;
   color: var(--cv-look-ink);
-  background: #ffffff;
+  background: #000000;
 }
 
 @media (min-width: 768px) {
@@ -5719,11 +5881,14 @@ textarea.checkout-field {
   margin: -22px -14px 28px;
   padding: 22px 0 22px;
   border-radius: 28px 28px 0 0;
-  color: #111111;
-  background:
-    radial-gradient(115% 70% at 78% -8%, #2a2a2a 0%, transparent 58%),
-    radial-gradient(95% 65% at 8% 110%, #cfcfcf 0%, transparent 52%),
-    linear-gradient(180deg, #1a1a1a 0%, #6b6b6b 38%, #d8d8d8 72%, #ffffff 100%);
+  color: #ffffff;
+  background: #000000;
+}
+
+.cv-rail--intro-only {
+  --cv-h: auto;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
 }
 
 @media (min-width: 768px) {
@@ -5733,6 +5898,11 @@ textarea.checkout-field {
     padding: 28px 0 28px;
     border-radius: 36px 36px 0 0;
   }
+
+  .cv-rail--intro-only {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+  }
 }
 
 @media (min-width: 1280px) {
@@ -5741,6 +5911,11 @@ textarea.checkout-field {
     margin: -40px clamp(-96px, -7vw, -48px) 48px;
     padding: 32px 0 32px;
   }
+
+  .cv-rail--intro-only {
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+  }
 }
 
 .cv-rail__intro {
@@ -5748,8 +5923,8 @@ textarea.checkout-field {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin: 0 16px 14px;
+  gap: 12px;
+  margin: 0 16px 18px;
   color: #ffffff;
 }
 
@@ -5758,25 +5933,32 @@ textarea.checkout-field {
 }
 
 .cv-rail__intro .brand-mark-tint {
-  background-color: #ffffff;
+  background-color: #ffd500;
 }
 
 .cv-rail__cap {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: #ffd500;
+}
+
+@media (min-width: 768px) {
+  .cv-rail__cap {
+    font-size: 14px;
+    letter-spacing: 0.22em;
+  }
 }
 
 .cv-rail__cap-sep {
   width: 1px;
-  height: 12px;
+  height: 14px;
   background: currentColor;
   opacity: 0.28;
 }
@@ -6061,7 +6243,7 @@ textarea.checkout-field {
   gap: 10px;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: rgb(20 20 20 / 0.52);
+  color: rgb(255 255 255 / 0.45);
   transition: opacity 220ms ease, transform 220ms ease;
 }
 
@@ -6112,19 +6294,22 @@ textarea.checkout-field {
 
 .cv-rail__name {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #ffffff;
 }
 
 .cv-rail__price {
   margin: 4px 0 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 13px;
-  letter-spacing: 0.04em;
-  color: rgb(20 20 20 / 0.58);
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.65);
 }
 
 .cv-rail__prog {
@@ -6133,7 +6318,7 @@ textarea.checkout-field {
   height: 2px;
   margin-bottom: 8px;
   border-radius: 2px;
-  background: rgb(20 20 20 / 0.16);
+  background: rgb(255 255 255 / 0.16);
 }
 
 @media (min-width: 768px) {
@@ -6149,7 +6334,7 @@ textarea.checkout-field {
   bottom: 0;
   width: 100%;
   border-radius: inherit;
-  background: #141414;
+  background: #ffffff;
   transform-origin: 0 50%;
   transform: scaleX(0.18);
   will-change: transform;
@@ -6164,20 +6349,22 @@ textarea.checkout-field {
   margin-top: 0;
   justify-self: end;
   padding: 8px 16px;
-  border-radius: 999px;
-  background: #111111;
-  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 0;
+  background: #ffffff;
+  color: #000000;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: transform 160ms ease, background-color 160ms ease;
+  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
 .cv-rail__cta:hover {
-  background: #000000;
+  background: transparent;
+  color: #ffffff;
   transform: translateY(-1px);
   opacity: 1;
 }
@@ -6254,22 +6441,26 @@ textarea.checkout-field {
 }
 
 .home-products .lookbook-card__title {
-  color: #111111;
+  color: #ffffff;
 }
 
 .home-products .lookbook-card__price {
-  color: var(--price-ink);
+  color: #ffd500;
+}
+
+.home-products .lookbook-card__price--soon {
+  color: #e10600;
 }
 
 .home-products .lookbook-card__badge:not(.lookbook-card__badge--status) {
-  color: #111111;
-  background: #ffffff;
+  color: #ffffff;
+  background: #000000;
   border: 0;
 }
 
 html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__badge--status) {
   color: #ffffff;
-  background: #111111;
+  background: #000000;
 }
 
 .home-products .lookbook-card__badge--status {
@@ -6290,7 +6481,7 @@ html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__
 .home-products .lookbook-card--cutout .lookbook-card__img {
   object-fit: contain;
   object-position: center center;
-  padding: 6%;
+  padding: 8%;
   filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.14));
 }
 
@@ -6304,12 +6495,12 @@ html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__
 .home-products .lookbook-card__frame,
 .home-products .lookbook-card__media {
   overflow: hidden;
-  background: #eceae6;
+  background: #e8e8e8;
 }
 
 .home-products .lookbook-card--cutout .lookbook-card__frame,
 .home-products .lookbook-card--cutout .lookbook-card__media {
-  background: #eceae6;
+  background: #e8e8e8;
 }
 
 .home-products .lookbook-card--drop-urgent .lookbook-card__img--active {
@@ -6361,7 +6552,7 @@ html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 2px;
+  gap: 6px 4px;
   min-height: 0;
   width: 100%;
 }
@@ -6369,14 +6560,14 @@ html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__
 .lookbook-card__size {
   position: relative;
   margin: 0;
-  padding: 8px 7px;
+  padding: 12px 10px;
   border: 0;
   background: transparent;
   cursor: pointer;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   line-height: 1;
   text-transform: uppercase;
   text-decoration: none;
@@ -6599,8 +6790,8 @@ html[data-theme="day"] .home-products .lookbook-card__badge:not(.lookbook-card__
   }
 
   .lookbook-card__size {
-    font-size: 12px;
-    padding: 10px 9px;
+    font-size: 16px;
+    padding: 12px 11px;
   }
 
   /* Hover only — not :focus-within, so sizes hide as soon as the mouse leaves. */
@@ -6756,29 +6947,39 @@ html:has(.site-announce) {
   height: var(--announce-h, 30px);
   padding: 0 16px;
   overflow: hidden;
-  /* Night (default): white bar, black text */
-  background: #ffffff;
-  color: #000000;
-  border-top: 3px solid #e10600;
+  background: #e10600;
+  color: #ffffff;
+  border-top: 0;
 }
 
-/* Day: opposite — black bar, white text */
 html[data-theme="day"] .site-announce {
-  background: #000000;
+  background: #e10600;
   color: #ffffff;
 }
 
 .site-announce__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   overflow: hidden;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   line-height: 1;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+  color: #ffffff;
   animation: site-announce-in 420ms ease-out both;
+}
+
+.site-announce__star {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 @keyframes site-announce-in {
@@ -7276,7 +7477,11 @@ html:has(.site-announce) .lookbook__shop {
 }
 
 .lookbook-hero .lookbook-card__price {
-  color: var(--price-ink);
+  color: #ffd500;
+}
+
+.lookbook-hero .lookbook-card__price--soon {
+  color: #e10600;
 }
 
 .lookbook-hero .lookbook-card__badge:not(.lookbook-card__badge--status) {
@@ -7310,10 +7515,8 @@ html[data-theme="day"] .lookbook-hero .lookbook-card__badge:not(.lookbook-card__
 .lookbook-hero .lookbook-card--cutout .lookbook-card__img {
   object-fit: contain;
   object-position: center center;
-  padding: 6%;
-  filter:
-    drop-shadow(0 0 5px rgb(255 255 255 / 0.45))
-    drop-shadow(0 0 14px rgb(255 255 255 / 0.28));
+  padding: 8%;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.12));
 }
 
 .lookbook-hero .lookbook-card--lifestyle .lookbook-card__img {
@@ -7384,28 +7587,28 @@ html.is-scrolling .lookbook__grid--scroll .lookbook-card__sizes {
   position: relative;
   width: 100%;
   overflow: hidden;
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  background: #e8e8e8;
 }
 
 .lookbook-card--cutout .lookbook-card__frame {
   overflow: hidden;
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  background: #e8e8e8;
 }
 
 .lookbook-card__media {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
   width: 100%;
   overflow: hidden;
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  background: #e8e8e8;
   cursor: pointer;
   -webkit-user-drag: none;
 }
 
 .lookbook-card--cutout .lookbook-card__media {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
   overflow: hidden;
-  background: transparent;
+  background: #e8e8e8;
 }
 
 /* Horizontal swipe changes photos; vertical page scroll still works. */
@@ -7554,7 +7757,7 @@ html[data-theme="day"] .lookbook-card__badge:not(.lookbook-card__badge--status) 
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
@@ -7571,6 +7774,41 @@ html[data-theme="day"] .lookbook-card__badge:not(.lookbook-card__badge--status) 
   justify-content: center;
 }
 
+.lookbook-card__drop .product-countdown__cell {
+  min-width: 2.6em;
+  gap: 4px;
+}
+
+.lookbook-card__drop .product-countdown__value {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.lookbook-card__drop .product-countdown__unit {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.lookbook-card__drop .product-countdown__sep {
+  font-size: 16px;
+  padding: 0 7px;
+  margin-top: 0.1em;
+}
+
+@media (min-width: 768px) {
+  .lookbook-card__drop .product-countdown__value {
+    font-size: 20px;
+  }
+
+  .lookbook-card__drop .product-countdown__unit {
+    font-size: 11px;
+  }
+
+  .lookbook-card__drop .product-countdown__sep {
+    font-size: 18px;
+  }
+}
+
 .lookbook-card__drop .product-countdown__value,
 .lookbook-card__drop .product-countdown__unit,
 .lookbook-card__drop .product-countdown__sep {
@@ -7582,14 +7820,18 @@ html[data-theme="day"] .lookbook-card__badge:not(.lookbook-card__badge--status) 
   opacity: 0.75;
 }
 
-/* Countdown after name on coming-soon cards. */
+/* Countdown sits tight under Soon. */
+.lookbook-card__copy:has(+ .lookbook-card__drop) {
+  padding-bottom: 2px;
+}
+
 .lookbook-card__copy + .lookbook-card__drop {
-  margin-top: 6px;
+  margin-top: 2px;
 }
 
 @media (min-width: 768px) {
   .lookbook-card__copy + .lookbook-card__drop {
-    margin-top: 8px;
+    margin-top: 2px;
   }
 }
 
@@ -7679,9 +7921,9 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 0 0;
+  padding: 12px 8px 16px;
   text-align: center;
-  color: inherit;
+  color: #ffffff;
   text-decoration: none;
 }
 
@@ -7692,27 +7934,29 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
 @media (min-width: 768px) {
   .lookbook-card__copy {
     padding-top: 12px;
-    gap: 8px;
+    gap: 6px;
   }
 }
 
 .lookbook-card__title {
   margin: 0;
   max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 10px;
+  font-size: 18px;
   font-weight: 700;
   font-style: normal;
-  line-height: 1.25;
-  letter-spacing: 0;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
   text-transform: none;
-  text-wrap: pretty;
   color: #ffffff;
 }
 
 @media (min-width: 768px) {
   .lookbook-card__title {
-    font-size: 12px;
+    font-size: 20px;
     line-height: 1.3;
   }
 }
@@ -7720,18 +7964,23 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
 .lookbook-card__price {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 11px;
+  font-size: 18px;
   font-weight: 700;
   font-style: normal;
   line-height: 1.2;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--price-ink);
+  color: #ffd500;
+  font-variant-numeric: tabular-nums;
+}
+
+.lookbook-card__price--soon {
+  color: #e10600;
 }
 
 @media (min-width: 768px) {
   .lookbook-card__price {
-    font-size: 13px;
+    font-size: 20px;
   }
 }
 
@@ -7766,7 +8015,8 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   outline: none;
   background: transparent;
   font-family: var(--font-gelasio), Gelasio, Georgia, "Times New Roman", serif;
-  font-size: 1rem;
+  /* 16px minimum — Safari zooms focused inputs under 16px. */
+  font-size: 16px;
   font-style: italic;
   font-weight: 400;
   line-height: 1.3;
@@ -7833,6 +8083,25 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   color: inherit;
   /* Room for the silhouette glow and the desktop photo arrows beside each tile. */
   padding: 8px 6px 0;
+}
+
+.search-overlay__results .lookbook-card__frame,
+.search-overlay__results .lookbook-card__media,
+.search-overlay__results .lookbook-card--cutout .lookbook-card__frame,
+.search-overlay__results .lookbook-card--cutout .lookbook-card__media {
+  background: transparent;
+}
+
+.search-overlay__results .lookbook-card__img,
+.search-overlay__results .lookbook-card--cutout .lookbook-card__img {
+  filter:
+    drop-shadow(0 0 5px rgb(255 255 255 / 0.55))
+    drop-shadow(0 0 14px rgb(255 255 255 / 0.32))
+    drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
+}
+
+.search-overlay__results .lookbook-card--lifestyle .lookbook-card__img {
+  filter: none;
 }
 
 @media (min-width: 768px) {
@@ -8188,7 +8457,11 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
 }
 
 .product-related .lookbook-card__price {
-  color: var(--price-ink);
+  color: #ffd500;
+}
+
+.product-related .lookbook-card__price--soon {
+  color: #e10600;
 }
 
 .product-related .lookbook-card__badge:not(.lookbook-card__badge--status) {
@@ -8266,8 +8539,9 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
 
 .product-card__media {
   aspect-ratio: 1;
-  width: 82%;
+  width: 100%;
   margin-inline: auto;
+  background: #e8e8e8;
 }
 
 @media (min-width: 640px) {
@@ -8277,42 +8551,42 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
 }
 
 .product-card__copy {
-  padding: 6px 2px 0;
-  text-align: center;
+  padding: 10px 4px 0;
+  text-align: left;
 }
 
 @media (min-width: 640px) {
   .product-card__copy {
-    padding: 10px 2px 0;
+    padding: 12px 4px 0;
   }
 }
 
 .product-card__title {
   margin-top: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.25;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   text-transform: none;
-  color: var(--card-ink);
+  color: #ffffff;
 }
 
 @media (min-width: 640px) {
   .product-card__title {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.3;
   }
 }
 
 .product-card__footer-price {
-  margin-top: 2px;
+  margin-top: 4px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--price-ink);
+  color: rgb(255 255 255 / 0.72);
 }
 
 @media (min-width: 640px) {
@@ -8433,7 +8707,7 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
 }
 
 .product-card--catalog .media-frame {
-  background: transparent;
+  background: #e8e8e8;
 }
 
 .product-card--catalog .text-muted {
@@ -8674,24 +8948,28 @@ html[data-theme="day"] .product-related .lookbook-card__badge:not(.lookbook-card
 /* Boot splash --------------------------------------------------------------- */
 
 /**
- * Sits above every other layer, including the coming-soon gate. Both animations
- * end on their final frame (`both`), so the cover still clears itself if the
- * script that unmounts it never runs.
+ * Locked to the *visible* viewport (visualViewport when available) and flex-
+ * centered so the logo stays dead-middle on phones, desktop, Safari, and
+ * Instagram — even when chrome bars change the usable height.
  */
 .splash,
 #boot-splash {
   position: fixed;
-  top: 0;
+  top: var(--splash-top, 0px);
   left: 0;
   right: 0;
   z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  height: var(--splash-cover-h, 100lvh);
-  min-height: var(--splash-cover-h, 100lvh);
+  height: var(--splash-h, 100dvh);
+  min-height: var(--splash-h, 100svh);
   overflow: hidden;
   overscroll-behavior: none;
   background: #000;
   visibility: visible !important;
+  pointer-events: none;
   animation: splash-cover 1500ms ease-in-out both;
 }
 
@@ -8710,9 +8988,10 @@ html[data-splash-on="1"]:not([data-splash-reveal]) body {
 
 .splash-mark,
 #boot-splash .boot-splash-mark {
-  position: absolute;
-  top: var(--splash-mark-y, 50dvh);
-  left: 50%;
+  position: relative;
+  top: auto;
+  left: auto;
+  display: block;
   width: min(42vw, 280px);
   height: auto;
   margin: 0;
@@ -8722,13 +9001,16 @@ html[data-splash-on="1"]:not([data-splash-reveal]) body {
   filter: brightness(0) invert(1);
 }
 
-/* Mobile: center on the visible screen, not the extra-tall cover. */
 @media (max-width: 1023px) {
   .splash-mark,
   #boot-splash .boot-splash-mark {
-    top: 50svh;
     width: min(46vw, 200px);
   }
+}
+
+#boot-splash .boot-splash-mark {
+  aspect-ratio: 1;
+  background: url("/images/logo-mark.png") center / contain no-repeat;
 }
 
 @keyframes splash-cover {
@@ -8745,19 +9027,19 @@ html[data-splash-on="1"]:not([data-splash-reveal]) body {
 
 @keyframes splash-mark {
   0% {
-    transform: translate(-50%, -50%) scale(0.55);
+    transform: scale(0.55);
     opacity: 0;
   }
   34% {
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1);
     opacity: 1;
   }
   64% {
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1);
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, -50%) scale(1.6);
+    transform: scale(1.6);
     opacity: 0;
   }
 }
@@ -10049,10 +10331,10 @@ html[data-theme="day"] .drawer-panel .brand-mark-tint {
   background-color: #111111;
 }
 
-/* Collection lookbook + related products. */
+/* Collection lookbook + related products — stay black like Corteiz / Bey&Bey. */
 html[data-theme="day"] .lookbook-hero {
-  background: #ffffff;
-  color: #111111;
+  background: #000000;
+  color: #ffffff;
 }
 
 html[data-theme="day"] .lookbook__shop,
@@ -10062,12 +10344,16 @@ html[data-theme="day"] .lookbook-card__title,
 html[data-theme="day"] .lookbook-hero .lookbook-card__nav,
 html[data-theme="day"] .lookbook-hero .lookbook-card__size,
 html[data-theme="day"] .product-related .lookbook-card__size {
-  color: #111111;
+  color: #ffffff;
 }
 
 html[data-theme="day"] .lookbook-card__price,
 html[data-theme="day"] .product-card__footer-price {
-  color: var(--price-ink);
+  color: #ffd500;
+}
+
+html[data-theme="day"] .lookbook-card__price--soon {
+  color: #e10600;
 }
 
 html[data-theme="day"] .lookbook__all {

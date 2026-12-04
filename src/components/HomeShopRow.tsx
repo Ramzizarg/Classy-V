@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { QuickAddDrawer } from "@/components/QuickAddDrawer";
 import { useStore } from "@/components/StoreProvider";
 import { formatPrice } from "@/lib/format";
 import { effectivePrice, isComingSoon, isSoldOut } from "@/lib/products";
 import type { Product } from "@/lib/types";
-
-const MAX_CARDS = 16;
 
 type Card = { lead: Product; colours: Product[] };
 
@@ -49,57 +47,68 @@ function buildCards(products: Product[]): Card[] {
     if (list) list.push(product);
     else byGroup.set(group, [product]);
   }
-  return products.slice(0, MAX_CARDS).map((product) => {
+  const seen = new Set<string>();
+  const cards: Card[] = [];
+  for (const product of products) {
+    const key = product.slug || String(product.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
     const group = product.variantGroup?.trim();
-    return { lead: product, colours: (group && byGroup.get(group)) || [product] };
-  });
+    cards.push({ lead: product, colours: (group && byGroup.get(group)) || [product] });
+  }
+  return cards;
 }
 
-function BookmarkIcon({ filled }: { filled: boolean }) {
+function HeartIcon({ filled }: { filled: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
-      <path
-        d="M6.5 3.5h11v17l-5.5-4-5.5 4z"
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 24 24" aria-hidden fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7">
+      <path d="M12 20s-7-4.35-7-9.2A3.8 3.8 0 0 1 12 7.6a3.8 3.8 0 0 1 7 3.2C19 15.65 12 20 12 20z" />
     </svg>
   );
 }
 
-export function HomeShopRow({ products }: { products: Product[] }) {
+export function HomeShopRow({
+  products,
+  toolbar,
+}: {
+  products: Product[];
+  toolbar?: ReactNode;
+}) {
   const { toggleWishlist, wishlist, hydrated } = useStore();
   const cards = useMemo(() => buildCards(products), [products]);
   const [quick, setQuick] = useState<Product | null>(null);
   const closeQuick = useCallback(() => setQuick(null), []);
-  if (cards.length === 0) return null;
 
   return (
-    <section className="cv-shop" aria-label="Shop the drop">
+    <section className="cv-shop" aria-label="Collection">
       <header className="cv-shop__head">
-        <h2 className="cv-shop__title">Shop the drop.</h2>
+        <h2 className="cv-shop__title">Collection</h2>
         <Link href="/collection" className="cv-shop__all hover-underline">
           View all
         </Link>
       </header>
 
+      {toolbar}
+
+      {cards.length === 0 ? (
+        <p className="cv-shop__empty">No products match these filters.</p>
+      ) : (
       <ul className="cv-shop__track">
-        {cards.map(({ lead, colours }) => {
+        {cards.map(({ lead, colours }, index) => {
           const comingSoon = isComingSoon(lead);
           const soldOut = !comingSoon && isSoldOut(lead);
           const saved = hydrated && wishlist.includes(lead.id);
           const href = `/collection/${lead.slug}`;
           return (
-            <li key={lead.id} className="cv-shop__card">
+            <li key={lead.slug || `product-${lead.id}-${index}`} className="cv-shop__card">
               <div className="cv-shop__frame">
                 <Link href={href} className="cv-shop__media" aria-label={lead.name}>
                   <Image
                     src={lead.images[0]}
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 19vw, (min-width: 768px) 28vw, 46vw"
+                    priority={index < 4}
+                    sizes="(min-width: 768px) 22vw, 48vw"
                     className={`cv-shop__img${lead.images[1] ? " cv-shop__img--main" : ""}`}
                   />
                   {lead.images[1] ? (
@@ -108,7 +117,7 @@ export function HomeShopRow({ products }: { products: Product[] }) {
                       alt=""
                       aria-hidden
                       fill
-                      sizes="(min-width: 1280px) 19vw, (min-width: 768px) 28vw, 46vw"
+                      sizes="(min-width: 768px) 22vw, 48vw"
                       className="cv-shop__img cv-shop__img--hover"
                     />
                   ) : null}
@@ -140,35 +149,42 @@ export function HomeShopRow({ products }: { products: Product[] }) {
                     })
                   }
                 >
-                  <BookmarkIcon filled={saved} />
+                  <HeartIcon filled={saved} />
                 </button>
               </div>
 
               <Link href={href} className="cv-shop__copy">
                 <span className="cv-shop__row">
                   <span className="cv-shop__name">{lead.name}</span>
-                  <span className="cv-shop__price tabular-nums">
+                  <span
+                    className={`cv-shop__price tabular-nums${
+                      comingSoon ? " cv-shop__price--soon" : ""
+                    }`}
+                  >
                     {comingSoon ? "Soon" : formatPrice(effectivePrice(lead))}
                   </span>
                 </span>
-                <span className="cv-shop__colours">
-                  {colours.slice(0, 5).map((c) => (
-                    <span
-                      key={c.id}
-                      className="cv-shop__swatch"
-                      style={{ background: swatchColour(c) }}
-                      title={c.colorway || c.name}
-                    />
-                  ))}
-                  <span className="cv-shop__count">
-                    {colours.length} {colours.length === 1 ? "Colour" : "Colours"}
+                {colours.length > 1 ? (
+                  <span className="cv-shop__colours">
+                    {colours.slice(0, 5).map((c) => (
+                      <span
+                        key={c.id}
+                        className="cv-shop__swatch"
+                        style={{ background: swatchColour(c) }}
+                        title={c.colorway || c.name}
+                      />
+                    ))}
+                    <span className="cv-shop__count">
+                      {colours.length} {colours.length === 1 ? "Colour" : "Colours"}
+                    </span>
                   </span>
-                </span>
+                ) : null}
               </Link>
             </li>
           );
         })}
       </ul>
+      )}
 
       <QuickAddDrawer key={quick?.id ?? "closed"} product={quick} onClose={closeQuick} />
     </section>

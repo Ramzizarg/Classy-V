@@ -348,7 +348,9 @@ export function LookbookCard({
 
       <Link href={href} className="lookbook-card__copy">
         <h3 className="lookbook-card__title">{product.name}</h3>
-        {comingSoon ? null : soldOut ? (
+        {comingSoon ? (
+          <p className="lookbook-card__price lookbook-card__price--soon">Soon</p>
+        ) : soldOut ? (
           <p className="lookbook-card__sold-out">Sold out</p>
         ) : (
           <p className="lookbook-card__price">{formatPrice(price)}</p>

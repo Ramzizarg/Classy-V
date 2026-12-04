@@ -2,14 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { applySiteTheme, readSiteTheme } from "@/lib/siteTheme";
+import { applySiteTheme } from "@/lib/siteTheme";
 
-/** Re-applies the saved mode on every route, so the back office never inherits day mode. */
+/** Keeps the storefront locked to night mode on every route. */
 export function SiteThemeSync() {
   const pathname = usePathname();
 
   useEffect(() => {
-    applySiteTheme(readSiteTheme(), pathname);
+    applySiteTheme("night", pathname);
   }, [pathname]);
 
   return null;

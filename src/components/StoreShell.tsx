@@ -55,8 +55,7 @@ export function StoreShell({
         Header stays outside .site-pull so position:fixed is viewport-fixed on
         mobile (a parent transform would pin it to the pull layer instead).
       */}
-      {/* Home keeps its full-bleed hero untouched. */}
-      {!isHome ? <AnnouncementBar phrases={announcements} /> : null}
+      <AnnouncementBar phrases={announcements} />
       <Suspense fallback={null}>
         <SiteHeader />
       </Suspense>

@@ -99,22 +99,26 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
         >
           <span className="quick-add__handle" />
         </div>
-        <header className="quick-add__head">
-          <Link href={`/collection/${product.slug}`} className="quick-add__name hover-underline" onClick={onClose}>
-            {product.name}
-          </Link>
+        <div className="quick-add__media">
           <button ref={closeRef} type="button" className="quick-add__close" aria-label="Close" onClick={onClose}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
               <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </button>
-        </header>
-
-        <div className="quick-add__media">
           <Image src={product.images[0]} alt={product.name} fill sizes="(min-width: 768px) 520px, 100vw" className="quick-add__img" />
         </div>
 
         <div className="quick-add__body">
+          <Link href={`/collection/${product.slug}`} className="quick-add__name" onClick={onClose}>
+            <span className="quick-add__title">{product.name}</span>
+            <span
+              className={`quick-add__price tabular-nums${
+                comingSoon ? " quick-add__price--soon" : soldOut ? " quick-add__price--sold" : ""
+              }`}
+            >
+              {comingSoon ? "Soon" : soldOut ? "Sold out" : formatPrice(price)}
+            </span>
+          </Link>
           <p className="quick-add__label">Size</p>
           <div className="quick-add__sizes" role="radiogroup" aria-label="Size">
             {sortSizeStocks(product.sizes).map((entry) => {

@@ -23,21 +23,16 @@ function setSplashReveal(on: boolean) {
   else html.removeAttribute("data-splash-reveal");
 }
 
+/** Pin the splash to the visible viewport so the logo stays dead-center. */
 function fitSplashCover() {
   const vv = window.visualViewport;
-  const viewH = vv?.height || window.innerHeight || document.documentElement.clientHeight || 0;
-  const offset = vv?.offsetTop || 0;
-  const height = Math.ceil(
-    Math.max(
-      window.innerHeight || 0,
-      document.documentElement.clientHeight || 0,
-      viewH + Math.abs(offset),
-    ) + 240,
-  );
-  const markY = Math.round(offset + viewH / 2);
+  const viewH = Math.round(vv?.height || window.innerHeight || document.documentElement.clientHeight || 0);
+  const offset = Math.round(vv?.offsetTop || 0);
   const html = document.documentElement;
-  html.style.setProperty("--splash-cover-h", `${height}px`);
-  html.style.setProperty("--splash-mark-y", `${markY}px`);
+  html.style.setProperty("--splash-top", `${Math.max(0, offset)}px`);
+  html.style.setProperty("--splash-h", `${Math.max(viewH, 1)}px`);
+  html.style.removeProperty("--splash-cover-h");
+  html.style.removeProperty("--splash-mark-y");
 }
 
 function releaseScroll() {
@@ -52,6 +47,8 @@ function clearBootSplash() {
   document.documentElement.removeAttribute("data-splash-reveal");
   document.documentElement.style.removeProperty("--splash-cover-h");
   document.documentElement.style.removeProperty("--splash-mark-y");
+  document.documentElement.style.removeProperty("--splash-top");
+  document.documentElement.style.removeProperty("--splash-h");
   const boot = document.getElementById("boot-splash");
   if (boot?.getAttribute("data-source") === "boot") boot.remove();
   releaseScroll();
