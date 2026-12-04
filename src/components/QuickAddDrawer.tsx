@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "@/components/StoreProvider";
 import { formatPrice } from "@/lib/format";
@@ -13,11 +13,12 @@ import type { Product } from "@/lib/types";
 const CLOSE_MS = 320;
 
 /**
- * Side panel to pick a size and add to cart without leaving the page.
- * Portalled to <body>: the home sheet is transformed, which would trap `position: fixed`.
+ * Modal quick-add: page scroll is locked. User picks a size or closes the sheet.
+ * Portalled to <body> so home transforms cannot trap `position: fixed`.
  */
 export function QuickAddDrawer({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const { addLine } = useStore();
+  const titleId = useId();
   const [size, setSize] = useState<string | null>(null);
   const [active, setActive] = useState<Product | null>(null);
   const [closing, setClosing] = useState(false);
@@ -26,6 +27,35 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
   const grab = useRef<{ y: number; dy: number } | null>(null);
   const closeTimer = useRef<number | null>(null);
   const closingRef = useRef(false);
+  const scrollLock = useRef<{ y: number; body: string; html: string } | null>(null);
+
+  const unlockPage = useCallback(() => {
+    const lock = scrollLock.current;
+    if (!lock) return;
+    scrollLock.current = null;
+    document.documentElement.style.cssText = lock.html;
+    document.body.style.cssText = lock.body;
+    document.documentElement.classList.remove("quick-add-open");
+    window.scrollTo(0, lock.y);
+  }, []);
+
+  const lockPage = useCallback(() => {
+    if (scrollLock.current) return;
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    scrollLock.current = {
+      y,
+      body: document.body.style.cssText,
+      html: document.documentElement.style.cssText,
+    };
+    document.documentElement.classList.add("quick-add-open");
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${y}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+  }, []);
 
   const finishClose = useCallback(() => {
     if (closeTimer.current) {
@@ -36,8 +66,9 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
     setClosing(false);
     setActive(null);
     setSize(null);
+    unlockPage();
     onClose();
-  }, [onClose]);
+  }, [onClose, unlockPage]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current || !active) return;
@@ -68,10 +99,11 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
   useEffect(() => {
     return () => {
       if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      unlockPage();
     };
-  }, []);
+  }, [unlockPage]);
 
-  /** Mobile sheet: drag the handle down to dismiss, like a native bottom sheet. */
+  /** Mobile sheet: drag the handle down to dismiss. */
   const onGrabDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (closingRef.current) return;
     grab.current = { y: event.clientY, dy: 0 };
@@ -99,54 +131,63 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
 
   useEffect(() => {
     if (!active || closing) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+
+    lockPage();
     closeRef.current?.focus();
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        requestClose();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
-    /** Scroll down dismisses; scroll up does nothing. Touches inside the sheet stay put. */
-    const touchOnSheet = (target: EventTarget | null) => {
+    /** Block page scroll; allow scrolling only inside the sheet when it overflows. */
+    const allowInsidePanel = (target: EventTarget | null) => {
       const panel = panelRef.current;
       return Boolean(panel && target instanceof Node && panel.contains(target));
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (event.deltaY > 10) requestClose();
+      if (allowInsidePanel(event.target)) return;
+      event.preventDefault();
     };
 
-    let touchY = 0;
-    const onTouchStart = (event: TouchEvent) => {
-      touchY = event.touches[0]?.clientY ?? 0;
-    };
     const onTouchMove = (event: TouchEvent) => {
-      if (touchOnSheet(event.target)) return;
-      const y = event.touches[0]?.clientY ?? touchY;
-      // Finger moves up → page would scroll down → close the sheet.
-      if (touchY - y > 28) requestClose();
-    };
-
-    const startScroll = window.scrollY;
-    const onScroll = () => {
-      if (window.scrollY > startScroll + 12) requestClose();
+      if (allowInsidePanel(event.target)) {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const canScroll = panel.scrollHeight > panel.clientHeight + 1;
+        if (canScroll) return;
+      }
+      event.preventDefault();
     };
 
     window.addEventListener("keydown", onKey);
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
-      document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("scroll", onScroll);
     };
-  }, [active, closing, requestClose]);
+  }, [active, closing, lockPage, requestClose]);
 
   if (!active || typeof document === "undefined") return null;
 
@@ -178,13 +219,13 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
       className={`quick-add${closing ? " is-closing" : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label={`Add ${active.name} to cart`}
+      aria-labelledby={titleId}
       aria-hidden={closing}
     >
       <button
         type="button"
         className="quick-add__backdrop"
-        aria-label="Close"
+        aria-label="Close quick add"
         tabIndex={-1}
         onClick={requestClose}
       />
@@ -217,11 +258,17 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
             fill
             sizes="(min-width: 768px) 520px, 100vw"
             className="quick-add__img"
+            priority
           />
         </div>
 
         <div className="quick-add__body">
-          <Link href={`/collection/${active.slug}`} className="quick-add__name" onClick={requestClose}>
+          <Link
+            href={`/collection/${active.slug}`}
+            className="quick-add__name"
+            onClick={requestClose}
+            id={titleId}
+          >
             <span className="quick-add__title">{active.name}</span>
             <span
               className={`quick-add__price tabular-nums${
@@ -231,7 +278,7 @@ export function QuickAddDrawer({ product, onClose }: { product: Product | null; 
               {comingSoon ? "Soon" : soldOut ? "Sold out" : formatPrice(price)}
             </span>
           </Link>
-          <p className="quick-add__label">Size</p>
+          <p className="quick-add__label">Select size</p>
           <div className="quick-add__sizes" role="radiogroup" aria-label="Size">
             {sortSizeStocks(active.sizes).map((entry) => {
               const out = entry.stock < 1;
