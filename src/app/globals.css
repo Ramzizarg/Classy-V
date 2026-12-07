@@ -163,8 +163,7 @@ html:not(.dashboard-light) *::-webkit-scrollbar-button {
   height: 0;
 }
 
-/* Cover the catalog until the entry gate hydrates (or session already said yes). */
-html:not([data-entry-ok]) body::before,
+/* Hold black until the home video intro mounts. */
 html[data-intro-pending] body::before {
   content: "";
   position: fixed;

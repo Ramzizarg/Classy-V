@@ -8,7 +8,6 @@ const SPLASH_MS = 1500;
 /** Show the page as the logo starts to leave — no extra black hold. */
 const REVEAL_MS = 900;
 const REPLAY_EVENT = "classyv:replay-splash";
-const ENTRY_KEY = "classyv-entry-gate";
 const INTRO_KEY = "classyv-intro-seen";
 
 /** Prefer the brand video intro over the logo splash on a fresh home open. */
@@ -81,14 +80,11 @@ function SiteLoadSplashInner() {
   const allowed = shouldShowSplash(pathname);
 
   const [ready, setReady] = useState(false);
-  const [entryOk, setEntryOk] = useState(false);
   const [playId, setPlayId] = useState(0);
   const [visible, setVisible] = useState(false);
   const [locking, setLocking] = useState(false);
 
   const bootPlayed = useRef(false);
-  /** First visit: skip splash once the entry gate (yes/no) just finished. */
-  const skipBootAfterGate = useRef(false);
   const splashActive = useRef(false);
   const hideTimer = useRef<number | null>(null);
   const revealTimer = useRef<number | null>(null);
@@ -137,43 +133,11 @@ function SiteLoadSplashInner() {
   };
 
   useEffect(() => {
-    let alreadyPassed = false;
-    try {
-      const saved = localStorage.getItem(ENTRY_KEY);
-      alreadyPassed = saved === "yes" || sessionStorage.getItem(ENTRY_KEY) === "yes";
-    } catch {
-      alreadyPassed = false;
-    }
-    if (document.documentElement.getAttribute("data-entry-ok") === "1") {
-      alreadyPassed = true;
-    }
-    /* Gate still ahead — after Yes/No, don't play the boot splash. */
-    if (!alreadyPassed) {
-      skipBootAfterGate.current = true;
-    }
-    setEntryOk(alreadyPassed);
     setReady(true);
   }, []);
 
   useEffect(() => {
-    if (entryOk) return;
-    const sync = () => {
-      if (document.documentElement.getAttribute("data-entry-ok") === "1") {
-        setEntryOk(true);
-      }
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-entry-ok"],
-    });
-    return () => observer.disconnect();
-  }, [entryOk]);
-
-  useEffect(() => {
     const handle = () => {
-      setEntryOk(true);
       if (window.location.pathname === "/") {
         beginSplash();
       }
@@ -184,7 +148,7 @@ function SiteLoadSplashInner() {
 
   /* Boot / hard reload only — never block in-app navigation. */
   useLayoutEffect(() => {
-    if (!ready || !entryOk) return;
+    if (!ready) return;
 
     if (!allowed) {
       // Landing elsewhere counts as the boot: a later client navigation home must not replay it.
@@ -196,14 +160,6 @@ function SiteLoadSplashInner() {
 
     if (bootPlayed.current) return;
     bootPlayed.current = true;
-
-    if (skipBootAfterGate.current) {
-      skipBootAfterGate.current = false;
-      setSplashLock(false);
-      setSplashReveal(false);
-      clearBootSplash();
-      return;
-    }
 
     /* Video intro owns the first home open this session — don't stack logo splash. */
     if (introPendingThisSession()) {
@@ -223,7 +179,7 @@ function SiteLoadSplashInner() {
     }
 
     beginSplash();
-  }, [ready, entryOk, allowed]);
+  }, [ready, allowed]);
 
   useEffect(
     () => () => {
