@@ -8,10 +8,17 @@ import { SITE } from "@/lib/site";
 
 /** Web-optimized H.264 — keep the heavy .mov out of production. */
 export const INTRO_VIDEO_SRC = "/media/classy-v-intro.mp4";
+const INTRO_POSTER_SRC = "/media/classy-v-intro-poster.jpg";
 /** Graffiti lockup for the center brand moment. */
 const INTRO_LOCKUP_SRC = "/brand/classy-v-intro-logo.png";
 const STORAGE_KEY = "classyv-intro-seen";
 const INTRO_CHANGE = "classyv:intro-change";
+
+declare global {
+  interface Window {
+    __cvIntroWarm?: HTMLVideoElement;
+  }
+}
 
 function hasSeenIntro(): boolean {
   try {
@@ -32,6 +39,19 @@ function markIntroSeen() {
 
 function entryIsOk() {
   return document.documentElement.getAttribute("data-entry-ok") === "1";
+}
+
+function kickPlay(video: HTMLVideoElement) {
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.loop = true;
+  const play = video.play();
+  if (play && typeof play.catch === "function") {
+    play.catch(() => {
+      // Autoplay blocked — tap still enters.
+    });
+  }
 }
 
 /**
@@ -101,7 +121,7 @@ function SiteIntroVideoInner() {
       setLeaving(false);
       document.body.style.removeProperty("overflow");
       document.documentElement.style.removeProperty("overflow");
-    }, 480);
+    }, 280);
   }, [leaving, clearIntroPending]);
 
   useEffect(() => {
@@ -111,18 +131,33 @@ function SiteIntroVideoInner() {
     document.documentElement.style.overflow = "hidden";
 
     const video = videoRef.current;
-    if (video) {
-      video.muted = true;
-      video.loop = true;
-      const play = video.play();
-      if (play && typeof play.catch === "function") {
-        play.catch(() => {
-          // Autoplay blocked — tap still enters; retry play on interaction.
-        });
-      }
+    if (!video) {
+      return () => {
+        document.body.style.removeProperty("overflow");
+        document.documentElement.style.removeProperty("overflow");
+      };
     }
 
+    /* Reuse the head warm-up buffer when available — skips a second network round-trip. */
+    const warm = typeof window !== "undefined" ? window.__cvIntroWarm : undefined;
+    if (warm && warm.src && !video.src) {
+      try {
+        video.src = warm.currentSrc || warm.src;
+      } catch {
+        video.src = INTRO_VIDEO_SRC;
+      }
+    } else if (!video.getAttribute("src")) {
+      video.src = INTRO_VIDEO_SRC;
+    }
+
+    const tryPlay = () => kickPlay(video);
+    tryPlay();
+    video.addEventListener("loadeddata", tryPlay, { once: true });
+    video.addEventListener("canplay", tryPlay, { once: true });
+
     return () => {
+      video.removeEventListener("loadeddata", tryPlay);
+      video.removeEventListener("canplay", tryPlay);
       document.body.style.removeProperty("overflow");
       document.documentElement.style.removeProperty("overflow");
     };
@@ -137,19 +172,20 @@ function SiteIntroVideoInner() {
       aria-label={`Enter ${SITE.name}`}
       onClick={() => {
         const video = videoRef.current;
-        if (video?.paused) void video.play().catch(() => {});
+        if (video?.paused) kickPlay(video);
         enterSite();
       }}
     >
       <video
         ref={videoRef}
         className="site-intro__video"
-        src={INTRO_VIDEO_SRC}
+        poster={INTRO_POSTER_SRC}
         muted
         playsInline
         autoPlay
         loop
         preload="auto"
+        disablePictureInPicture
         aria-hidden
       />
       <span className="site-intro__shade" aria-hidden />
@@ -164,6 +200,8 @@ function SiteIntroVideoInner() {
           height={385}
           className="site-intro__mark"
           draggable={false}
+          decoding="async"
+          fetchPriority="low"
         />
         <span className="site-intro__aside">
           <span className="site-intro__aside-kicker">Official store</span>
@@ -181,6 +219,8 @@ function SiteIntroVideoInner() {
           height={630}
           className="site-intro__lockup"
           draggable={false}
+          decoding="async"
+          fetchPriority="low"
         />
         <span className="site-intro__rule" aria-hidden />
         <span className="site-intro__motto">{SITE.motto.replace(/\.$/, "")}</span>
@@ -188,8 +228,8 @@ function SiteIntroVideoInner() {
 
       <span className="site-intro__footer">
         <span className="site-intro__hint">
-          Tap to enter
-          <span className="site-intro__hint-bar" aria-hidden />
+          <span className="site-intro__hint-ring" aria-hidden />
+          Click anywhere
         </span>
       </span>
     </button>,
