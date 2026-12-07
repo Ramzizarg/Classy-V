@@ -111,7 +111,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   };
 
   return (
-    <div className="product-page px-3 pt-0 pb-6 sm:px-4 lg:pl-4 lg:pr-12 lg:pt-3 xl:pl-6 xl:pr-20">
+    <div className="product-page px-3 pt-0 pb-0 sm:px-4 lg:pl-4 lg:pr-12 lg:pt-3 xl:pl-6 xl:pr-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml([jsonLd, breadcrumbLd]) }} />
 
       <nav

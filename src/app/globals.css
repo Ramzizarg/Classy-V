@@ -8639,10 +8639,12 @@ html.is-scrolling .product-card--drop-urgent .media-primary {
   }
 }
 
-/* Related products on PDP — same black sheet + silhouette as home. */
+/* Related products on PDP — same black sheet + silhouette as home.
+   Runs flush into the black footer (no light padding strip under it). */
 .product-related {
   margin-left: -0.75rem;
   margin-right: -0.75rem;
+  margin-bottom: 0;
   padding: 28px 14px 40px;
   background: #000000;
   color: #ffffff;
