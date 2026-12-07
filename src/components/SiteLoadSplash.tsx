@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BRAND_LOGO_SRC } from "@/components/BrandMark";
 
 /** Logo is on screen until ~64% of the 1500ms splash, then it leaves. */
 const SPLASH_MS = 1500;
@@ -10,6 +9,16 @@ const SPLASH_MS = 1500;
 const REVEAL_MS = 900;
 const REPLAY_EVENT = "classyv:replay-splash";
 const ENTRY_KEY = "classyv-entry-gate";
+const INTRO_KEY = "classyv-intro-seen";
+
+/** Prefer the brand video intro over the logo splash on a fresh home open. */
+function introPendingThisSession() {
+  try {
+    return sessionStorage.getItem(INTRO_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
 
 function setSplashLock(on: boolean) {
   const html = document.documentElement;
@@ -196,6 +205,14 @@ function SiteLoadSplashInner() {
       return;
     }
 
+    /* Video intro owns the first home open this session — don't stack logo splash. */
+    if (introPendingThisSession()) {
+      setSplashLock(false);
+      setSplashReveal(false);
+      clearBootSplash();
+      return;
+    }
+
     fitSplashCover();
 
     /* Refresh / return visit: native boot splash already covering — don't restart. */
@@ -243,8 +260,9 @@ function SiteLoadSplashInner() {
 
   return (
     <div key={playId} className="splash" aria-hidden>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={BRAND_LOGO_SRC} alt="" fetchPriority="high" className="splash-mark" />
+      {/* Empty mark: logo comes from CSS background only (same as #boot-splash).
+          An <img> here doubled the mark because critical CSS also paints the PNG. */}
+      <span className="splash-mark" />
     </div>
   );
 }

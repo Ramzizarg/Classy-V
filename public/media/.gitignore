@@ -1,0 +1,3 @@
+# Keep source masters local — ship only the compressed web MP4.
+CLASSY V.mov
+*.mov

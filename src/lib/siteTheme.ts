@@ -1,39 +1,67 @@
 /**
- * Storefront is locked to night mode. The back office keeps its own light theme.
+ * Storefront day / night. Day (white) is the standard. Night is opt-in.
+ * Day sets `data-theme="day"` so the white palette in globals.css takes over.
+ * The back office keeps its own light theme and is left alone.
+ *
+ * An older build wrote "night" into storage on every visit. That value is
+ * ignored until the visitor actually picks a mode.
  */
 
 export type SiteTheme = "night" | "day";
 
 export const SITE_THEME_STORAGE_KEY = "classyv-theme";
 
+const THEME_CHOSEN_KEY = "classyv-theme-chosen";
 const THEME_EVENT = "classyv-theme-change";
 
-/** Storefront is always night. */
+const BACK_OFFICE = /^\/(dashboard|admin|backoffice)(\/|$)/i;
+
+function isBackOffice(pathname?: string): boolean {
+  const path = pathname ?? (typeof location !== "undefined" ? location.pathname : "");
+  return BACK_OFFICE.test(path);
+}
+
 export function readSiteTheme(): SiteTheme {
-  return "night";
-}
-
-export function applySiteTheme(_theme: SiteTheme = "night", _pathname?: string) {
-  document.documentElement.removeAttribute("data-theme");
-  document
-    .querySelectorAll('meta[name="theme-color"]')
-    .forEach((meta) => meta.setAttribute("content", "#000000"));
-}
-
-export function setSiteTheme(_theme: SiteTheme) {
   try {
-    localStorage.setItem(SITE_THEME_STORAGE_KEY, "night");
+    if (localStorage.getItem(THEME_CHOSEN_KEY) !== "1") return "day";
+    return localStorage.getItem(SITE_THEME_STORAGE_KEY) === "night" ? "night" : "day";
+  } catch {
+    return "day";
+  }
+}
+
+export function applySiteTheme(theme: SiteTheme = "day", pathname?: string) {
+  const root = document.documentElement;
+  if (isBackOffice(pathname)) {
+    root.removeAttribute("data-theme");
+    return;
+  }
+
+  const day = theme === "day";
+  if (day) root.setAttribute("data-theme", "day");
+  else root.removeAttribute("data-theme");
+
+  const color = day ? "#ffffff" : "#000000";
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute("content", color);
+  });
+}
+
+export function setSiteTheme(theme: SiteTheme) {
+  try {
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, theme);
+    localStorage.setItem(THEME_CHOSEN_KEY, "1");
   } catch {
     /* Private mode: the choice still applies for this page view. */
   }
-  applySiteTheme("night");
+  applySiteTheme(theme);
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
 export function subscribeSiteTheme(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== SITE_THEME_STORAGE_KEY) return;
-    applySiteTheme("night");
+    applySiteTheme(readSiteTheme());
     onChange();
   };
   window.addEventListener(THEME_EVENT, onChange);
@@ -44,5 +72,5 @@ export function subscribeSiteTheme(onChange: () => void): () => void {
   };
 }
 
-/** Night only — strip any leftover day attribute before first paint. */
-export const SITE_THEME_BOOT_SCRIPT = `(function(){var root=document.documentElement;root.removeAttribute("data-theme");try{localStorage.setItem("${SITE_THEME_STORAGE_KEY}","night");}catch(e){}})();`;
+/** Apply day before first paint, unless the visitor has chosen night. */
+export const SITE_THEME_BOOT_SCRIPT = `(function(){var root=document.documentElement;var p=location.pathname;if(/^\\/(dashboard|admin|backoffice)(\\/|$)/i.test(p)){root.removeAttribute("data-theme");return;}var t="day";try{if(localStorage.getItem("${THEME_CHOSEN_KEY}")==="1"&&localStorage.getItem("${SITE_THEME_STORAGE_KEY}")==="night")t="night";}catch(e){}if(t==="day"){root.setAttribute("data-theme","day");}else{root.removeAttribute("data-theme");}var color=t==="day"?"#ffffff":"#000000";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++)metas[i].setAttribute("content",color);})();`;

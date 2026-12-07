@@ -1,15 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { applySiteTheme } from "@/lib/siteTheme";
+import { useLayoutEffect } from "react";
+import { applySiteTheme, readSiteTheme } from "@/lib/siteTheme";
 
-/** Keeps the storefront locked to night mode on every route. */
+/** Applies the saved day or night theme on every storefront route. */
 export function SiteThemeSync() {
   const pathname = usePathname();
 
-  useEffect(() => {
-    applySiteTheme("night", pathname);
+  useLayoutEffect(() => {
+    applySiteTheme(readSiteTheme(), pathname);
   }, [pathname]);
 
   return null;

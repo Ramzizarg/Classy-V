@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { replaySplash } from "@/components/SiteLoadSplash";
 import { SearchOverlay } from "@/components/SearchOverlay";
 import { BagGlyph, HeartGlyph, MenuGlyph, SearchGlyph } from "@/components/SocialGlyphs";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SocialLinks } from "@/components/SocialLinks";
 import { useStore } from "@/components/StoreProvider";
 import { isInAppBrowser } from "@/lib/inAppBrowser";
@@ -165,6 +166,7 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center justify-end gap-2 sm:gap-3">
+            <ThemeToggle />
             <Link
               href="/wishlist"
               data-wishlist-target
@@ -230,6 +232,7 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="flex shrink-0 items-center justify-end gap-4 sm:gap-6">
+            <ThemeToggle className="h-5 w-5" />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -321,11 +324,13 @@ export function SiteHeader() {
             <Link
               href="/wishlist"
               onClick={closeMenu}
-              className="mx-4 mb-8 flex items-center gap-2"
+              className="mx-4 mb-4 flex items-center gap-2"
             >
               <HeartGlyph />
               <span className="ui hover-underline">Wishlist ({hydrated ? wishCount : 0})</span>
             </Link>
+
+            <ThemeToggle labelled className="h-5 w-5" />
 
             <div className="mx-4 border-t border-line" aria-hidden="true" />
 

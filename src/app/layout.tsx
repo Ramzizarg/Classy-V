@@ -6,6 +6,7 @@ import { DeferredChrome } from "@/components/DeferredChrome";
 import { SiteBackground } from "@/components/SiteBackground";
 import { SiteEntryGate } from "@/components/SiteEntryGate";
 import { SiteLoadSplash } from "@/components/SiteLoadSplash";
+import { SiteIntroVideo } from "@/components/SiteIntroVideo";
 import { InAppScrollFix } from "@/components/InAppScrollFix";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ProductPageThemeSync } from "@/components/ProductPageThemeSync";
@@ -47,10 +48,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#ffffff" },
-  ],
+  themeColor: "#ffffff",
   colorScheme: "light",
 };
 
@@ -172,6 +170,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html
       lang="en"
+      data-theme="day"
       className={`min-h-dvh antialiased ${gelasio.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
@@ -189,7 +188,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </noscript>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if("scrollRestoration"in history)history.scrollRestoration="manual";}catch(e){}window.scrollTo(0,0);var p=location.pathname;var skip=/^\\/(dashboard|admin|api|backoffice|login)(\\/|$)/i.test(p);if(skip){document.documentElement.setAttribute("data-entry-ok","1");return;}var K="classyv-entry-gate";var passed=false;try{if(localStorage.getItem(K)==="yes"||sessionStorage.getItem(K)==="yes")passed=true;}catch(e){}if(p!=="/"){document.documentElement.setAttribute("data-entry-ok","1");return;}function fitSplash(){var vv=window.visualViewport;var viewH=Math.round(vv&&vv.height?vv.height:(window.innerHeight||document.documentElement.clientHeight||0));var off=Math.round(vv&&vv.offsetTop?vv.offsetTop:0);var d=document.documentElement;d.style.setProperty("--splash-top",Math.max(0,off)+"px");d.style.setProperty("--splash-h",Math.max(viewH,1)+"px");}if(passed){document.documentElement.setAttribute("data-entry-ok","1");document.documentElement.setAttribute("data-boot-splash","1");fitSplash();setTimeout(function(){document.documentElement.setAttribute("data-splash-reveal","1");},900);setTimeout(function(){var d=document.documentElement;d.removeAttribute("data-boot-splash");d.removeAttribute("data-splash-on");d.style.removeProperty("--splash-top");d.style.removeProperty("--splash-h");var b=document.getElementById("boot-splash");if(b)b.remove();},1500);if(!document.getElementById("boot-splash")){var s=document.createElement("div");s.id="boot-splash";s.setAttribute("data-source","boot");s.setAttribute("aria-hidden","true");s.innerHTML='<span class="boot-splash-mark"></span>';document.documentElement.appendChild(s);}var vv=window.visualViewport;if(vv){vv.addEventListener("resize",fitSplash);vv.addEventListener("scroll",fitSplash);}window.addEventListener("resize",fitSplash);}else{document.documentElement.setAttribute("data-entry-gate","1");}})();`,
+            __html: `(function(){try{if("scrollRestoration"in history)history.scrollRestoration="manual";}catch(e){}window.scrollTo(0,0);var p=location.pathname;var skip=/^\\/(dashboard|admin|api|backoffice|login)(\\/|$)/i.test(p);if(skip){document.documentElement.setAttribute("data-entry-ok","1");return;}var K="classyv-entry-gate";var passed=false;try{if(localStorage.getItem(K)==="yes"||sessionStorage.getItem(K)==="yes")passed=true;}catch(e){}if(p!=="/"){document.documentElement.setAttribute("data-entry-ok","1");return;}var introSeen=false;try{introSeen=sessionStorage.getItem("classyv-intro-seen")==="1";}catch(e){}function fitSplash(){var vv=window.visualViewport;var viewH=Math.round(vv&&vv.height?vv.height:(window.innerHeight||document.documentElement.clientHeight||0));var off=Math.round(vv&&vv.offsetTop?vv.offsetTop:0);var d=document.documentElement;d.style.setProperty("--splash-top",Math.max(0,off)+"px");d.style.setProperty("--splash-h",Math.max(viewH,1)+"px");}if(passed){document.documentElement.setAttribute("data-entry-ok","1");if(!introSeen){document.documentElement.setAttribute("data-intro-pending","1");return;}document.documentElement.setAttribute("data-boot-splash","1");fitSplash();setTimeout(function(){document.documentElement.setAttribute("data-splash-reveal","1");},900);setTimeout(function(){var d=document.documentElement;d.removeAttribute("data-boot-splash");d.removeAttribute("data-splash-on");d.style.removeProperty("--splash-top");d.style.removeProperty("--splash-h");var b=document.getElementById("boot-splash");if(b)b.remove();},1500);if(!document.getElementById("boot-splash")){var s=document.createElement("div");s.id="boot-splash";s.setAttribute("data-source","boot");s.setAttribute("aria-hidden","true");s.innerHTML='<span class="boot-splash-mark"></span>';document.documentElement.appendChild(s);}var vv=window.visualViewport;if(vv){vv.addEventListener("resize",fitSplash);vv.addEventListener("scroll",fitSplash);}window.addEventListener("resize",fitSplash);}else{document.documentElement.setAttribute("data-entry-gate","1");}})();`,
           }}
         />
         <style
@@ -211,6 +210,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <StoreShell announcements={homeContent.bannerPhrases}>{children}</StoreShell>
           <DeferredChrome />
           <SiteLoadSplash />
+          <SiteIntroVideo />
           <SiteEntryGate />
         </StoreProvider>
       </body>

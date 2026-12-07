@@ -1,28 +1,40 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { MoonGlyph, SunGlyph } from "@/components/SocialGlyphs";
-import { readSiteTheme, setSiteTheme, subscribeSiteTheme, type SiteTheme } from "@/lib/siteTheme";
+import { readSiteTheme, setSiteTheme } from "@/lib/siteTheme";
 
-const serverTheme = (): SiteTheme => "day";
-
-/** Header switch between day (default) and night mode. Shows the mode it switches to. */
-export function ThemeToggle({ className = "h-6 w-6" }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribeSiteTheme, readSiteTheme, serverTheme);
-  const next: SiteTheme = theme === "day" ? "night" : "day";
-  const label = next === "day" ? "Switch to day mode" : "Switch to night mode";
-
+/**
+ * Header switch. Day is the standard; the icon shows the mode it switches to.
+ * Both glyphs stay in the DOM; CSS shows the mode the button switches to,
+ * so the first paint matches on the server and the client.
+ */
+export function ThemeToggle({
+  className = "h-6 w-6",
+  labelled = false,
+}: {
+  className?: string;
+  labelled?: boolean;
+}) {
   return (
     <button
       type="button"
-      onClick={() => setSiteTheme(next)}
-      aria-label={label}
-      title={label}
-      className="theme-toggle -m-1 p-1"
+      onClick={() => setSiteTheme(readSiteTheme() === "day" ? "night" : "day")}
+      aria-label={labelled ? undefined : "Switch between day and night mode"}
+      title="Switch between day and night mode"
+      className={labelled ? "theme-toggle theme-toggle--labelled" : "theme-toggle -m-1 p-1"}
     >
-      <span key={theme} className="theme-toggle__icon">
-        {next === "day" ? <SunGlyph className={className} /> : <MoonGlyph className={className} />}
+      <span className="theme-toggle__icon theme-toggle__icon--to-day">
+        <SunGlyph className={className} />
       </span>
+      <span className="theme-toggle__icon theme-toggle__icon--to-night">
+        <MoonGlyph className={className} />
+      </span>
+      {labelled ? (
+        <>
+          <span className="theme-toggle__word theme-toggle__word--day">Day mode</span>
+          <span className="theme-toggle__word theme-toggle__word--night">Night mode</span>
+        </>
+      ) : null}
     </button>
   );
 }
