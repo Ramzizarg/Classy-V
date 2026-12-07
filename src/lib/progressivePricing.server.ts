@@ -50,7 +50,7 @@ export function ensureProgressivePricingTables(): Promise<void> {
     `);
     await neonQuery(`
       INSERT INTO progressive_pricing (pool_key, enabled, base_price, milestone_interval, price_increment, manual_order_offset)
-      VALUES ('hoodies', TRUE, 55, 10, 5, 0)
+      VALUES ('hoodies', FALSE, 55, 10, 5, 0)
       ON CONFLICT (pool_key) DO NOTHING
     `);
     await neonQuery(`
@@ -155,7 +155,8 @@ export async function getProgressiveConfig(
       LIMIT 1`,
     [poolKey],
   );
-  return rowToConfig(rows[0] ? { ...rows[0], pool_key: poolKey } : undefined);
+  /* Progressive hoodie pricing retired — always off (catalog price like joggers). */
+  return { ...rowToConfig(rows[0] ? { ...rows[0], pool_key: poolKey } : undefined), enabled: false };
 }
 
 export async function countQualifyingDeliveredOrders(): Promise<number> {
@@ -188,11 +189,9 @@ export async function getPublicProgressivePricing(
   return toPublicProgressivePayload(state);
 }
 
-/** Effective storefront unit price for a hoodie when progressive pricing is enabled. */
+/** Hoodie unit price — always the catalog price (progressive pricing removed). */
 export async function resolveHoodieUnitPrice(catalogPrice: number): Promise<number> {
-  const state = await computeProgressiveStateFromDb();
-  if (!state.enabled) return catalogPrice;
-  return state.currentPrice;
+  return catalogPrice;
 }
 
 async function writeAudit(input: {

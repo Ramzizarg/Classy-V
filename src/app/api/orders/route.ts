@@ -81,7 +81,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: priced.error }, { status: priced.status });
   }
 
-  const { lines: pricedLines, subtotal, progressivePrice } = priced;
+  const { lines: pricedLines, subtotal } = priced;
 
   const expectedRaw = payload.expectedSubtotal;
   if (typeof expectedRaw === "number" && Number.isFinite(expectedRaw)) {
@@ -91,13 +91,10 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            progressivePrice != null
-              ? `The hoodie price updated to ${progressivePrice.toFixed(2)} DT. Review the new total before placing your order.`
-              : "Bag prices changed while you were checking out. Review the new total before placing your order.",
+            "Bag prices changed while you were checking out. Review the new total before placing your order.",
           code: "PRICE_CHANGED",
           lines: pricedLines,
           subtotal,
-          progressivePrice,
         },
         { status: 409 },
       );

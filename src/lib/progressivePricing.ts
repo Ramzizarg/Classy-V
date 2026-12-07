@@ -27,7 +27,8 @@ export type ProgressiveState = ProgressiveConfig & {
 
 export const DEFAULT_PROGRESSIVE_CONFIG: ProgressiveConfig = {
   poolKey: PROGRESSIVE_POOL_HOODIES,
-  enabled: true,
+  /** Hoodie progressive pricing retired — catalog price only, like joggers. */
+  enabled: false,
   basePrice: 55,
   milestoneInterval: 10,
   priceIncrement: 5,

@@ -343,27 +343,31 @@ export function ProductBuyNowForm({
         </div>
 
         {ready ? (
-        <div className="product-buy-now__totals ui-sm mt-3">
+        <div className="product-buy-now__totals mt-3">
           {lines.map((line, index) => (
             <div
               key={`${line.productId}-${line.size}-${line.colorway}`}
-              className={`flex justify-between gap-3${index > 0 ? " mt-1" : ""}`}
+              className={`product-buy-now__row${index > 0 ? " product-buy-now__row--spaced" : ""}`}
             >
-              <span className="text-muted">
+              <span className="product-buy-now__label">
                 {line.name}
                 {line.colorway ? ` · ${line.colorway}` : ""} · {line.size}
                 {line.quantity > 1 ? ` · ×${line.quantity}` : ""}
               </span>
-              <span className="tabular-nums">{formatPrice(line.unitPrice * line.quantity)}</span>
+              <span className="product-buy-now__amount tabular-nums">
+                {formatPrice(line.unitPrice * line.quantity)}
+              </span>
             </div>
           ))}
-          <div className="mt-1 flex justify-between gap-3">
-            <span className="text-muted">Delivery</span>
-            <span className="tabular-nums">{shipping === 0 ? "Free" : formatPrice(shipping)}</span>
+          <div className="product-buy-now__row product-buy-now__row--spaced">
+            <span className="product-buy-now__label">Delivery</span>
+            <span className="product-buy-now__amount tabular-nums">
+              {shipping === 0 ? "Free" : formatPrice(shipping)}
+            </span>
           </div>
-          <div className="mt-2 flex justify-between gap-3 font-bold">
-            <span>Total</span>
-            <span className="tabular-nums">{formatPrice(total)}</span>
+          <div className="product-buy-now__row product-buy-now__row--total">
+            <span className="product-buy-now__total-label">Total</span>
+            <span className="product-buy-now__total-amount tabular-nums">{formatPrice(total)}</span>
           </div>
         </div>
         ) : null}

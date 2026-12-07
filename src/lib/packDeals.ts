@@ -131,6 +131,10 @@ function minPrice(values: Array<number | null | undefined>): number | null {
 /**
  * Drop complete packs to the configured deal (prefer 3, then 2).
  * Leftover units keep their catalog sale price.
+ *
+ * Partial packs are split into separate lines (never blended unit prices) so
+ * totals stay exact — e.g. 3 × 70 with a 2-for-130 deal → 65+65+70 = 200.00,
+ * not round(200/3)×3 = 200.01.
  */
 export function applyPackPricing(
   lines: CartLine[],
@@ -147,7 +151,9 @@ export function applyPackPricing(
 
   if (pools.size === 0) return lines;
 
-  const next = lines.map((line) => ({ ...line }));
+  const working = lines.map((line) => ({ ...line }));
+  const out: CartLine[] = [];
+  const consumed = new Set<number>();
 
   for (const indices of pools.values()) {
     const two = minPrice(indices.map((i) => dealByLine[i]?.two));
@@ -155,7 +161,7 @@ export function applyPackPricing(
     const threeUnit = three != null ? packUnitPrice(three, 3) : null;
     const twoUnit = two != null ? packUnitPrice(two, 2) : null;
 
-    let totalQty = indices.reduce((sum, i) => sum + next[i]!.quantity, 0);
+    let totalQty = indices.reduce((sum, i) => sum + working[i]!.quantity, 0);
     let threeLeft = threeUnit != null ? Math.floor(totalQty / 3) * 3 : 0;
     totalQty -= threeLeft;
     let twoLeft = twoUnit != null ? Math.floor(totalQty / 2) * 2 : 0;
@@ -163,40 +169,63 @@ export function applyPackPricing(
     if (threeLeft <= 0 && twoLeft <= 0) continue;
 
     for (const index of indices) {
-      const line = next[index]!;
+      const line = working[index]!;
       let remaining = line.quantity;
-      let discountedQty = 0;
-      let discountedValue = 0;
+      let threeQty = 0;
+      let twoQty = 0;
+      const catalogUnit = line.unitPrice;
+      const compareAt = line.compareAtPrice ?? catalogUnit;
 
-      if (threeUnit != null && threeLeft > 0 && remaining > 0 && line.unitPrice > threeUnit) {
+      if (threeUnit != null && threeLeft > 0 && remaining > 0 && catalogUnit > threeUnit) {
         const take = Math.min(remaining, threeLeft);
-        discountedQty += take;
-        discountedValue += take * threeUnit;
+        threeQty = take;
         remaining -= take;
         threeLeft -= take;
       }
 
-      if (twoUnit != null && twoLeft > 0 && remaining > 0 && line.unitPrice > twoUnit) {
+      if (twoUnit != null && twoLeft > 0 && remaining > 0 && catalogUnit > twoUnit) {
         const take = Math.min(remaining, twoLeft);
-        discountedQty += take;
-        discountedValue += take * twoUnit;
+        twoQty = take;
         remaining -= take;
         twoLeft -= take;
       }
 
-      if (discountedQty <= 0) continue;
+      if (threeQty <= 0 && twoQty <= 0) continue;
 
-      const fullQty = line.quantity - discountedQty;
-      const blended = (discountedValue + fullQty * line.unitPrice) / line.quantity;
-      next[index] = {
-        ...line,
-        unitPrice: round2(blended),
-        compareAtPrice: line.compareAtPrice ?? line.unitPrice,
-      };
+      consumed.add(index);
+
+      if (threeQty > 0 && threeUnit != null) {
+        out.push({
+          ...line,
+          quantity: threeQty,
+          unitPrice: threeUnit,
+          compareAtPrice: compareAt,
+        });
+      }
+      if (twoQty > 0 && twoUnit != null) {
+        out.push({
+          ...line,
+          quantity: twoQty,
+          unitPrice: twoUnit,
+          compareAtPrice: compareAt,
+        });
+      }
+      if (remaining > 0) {
+        out.push({
+          ...line,
+          quantity: remaining,
+          unitPrice: catalogUnit,
+          compareAtPrice: line.compareAtPrice,
+        });
+      }
     }
   }
 
-  return next;
+  working.forEach((line, index) => {
+    if (!consumed.has(index)) out.push(line);
+  });
+
+  return out;
 }
 
 export function buildCartLine(

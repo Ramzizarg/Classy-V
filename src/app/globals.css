@@ -864,6 +864,11 @@ html.dashboard-light select option {
   color: #ffd500;
 }
 
+html[data-theme="day"] .product-page .product-price__current,
+html[data-theme="day"] .product-layout__buy .product-price__current {
+  color: var(--price-ink);
+}
+
 /* Progressive pricing meter — compact drop signal under product price */
 .prog-meter {
   --prog-signal: var(--price-ink);
@@ -3117,9 +3122,67 @@ html[data-theme="day"] .product-coming-soon__hint {
 }
 
 .product-buy-now__totals {
-  padding: 0.75rem 0;
+  padding: 0.9rem 0;
   border-top: 1px solid var(--line, #d8d9d2);
   border-bottom: 1px solid var(--line, #d8d9d2);
+}
+
+.product-buy-now__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.85rem;
+}
+
+.product-buy-now__row--spaced {
+  margin-top: 0.45rem;
+}
+
+.product-buy-now__row--total {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+  align-items: center;
+}
+
+.product-buy-now__label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--foreground) 62%, transparent);
+}
+
+.product-buy-now__amount {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+.product-buy-now__total-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--foreground);
+}
+
+.product-buy-now__total-amount {
+  flex-shrink: 0;
+  font-size: clamp(1.35rem, 4.5vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--price-ink);
+}
+
+html[data-theme="day"] .product-buy-now__total-amount {
+  color: var(--price-ink);
 }
 
 .btn--buy {

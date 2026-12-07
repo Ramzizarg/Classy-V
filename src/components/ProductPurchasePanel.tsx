@@ -8,13 +8,13 @@ import { ProductBuyNowForm } from "@/components/ProductBuyNowForm";
 import { ProductColourVariants } from "@/components/ProductColourVariants";
 import { ProductCountdown } from "@/components/ProductCountdown";
 import { HoodieDropReminder } from "@/components/HoodieDropReminder";
-import { ProgressivePriceMeter } from "@/components/ProgressivePriceMeter";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { useStore } from "@/components/StoreProvider";
 import { useFitProfile } from "@/components/useFitProfile";
 import { MAX_LINE_QUANTITY } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import {
+  applyPackPricing,
   buildCartLine,
   isPackDealEligible,
   packCompareAt,
@@ -25,12 +25,9 @@ import {
 } from "@/lib/packDeals";
 import { metaCatalogContentId, trackMeta } from "@/lib/metaPixel";
 import { effectivePrice, isComingSoon, isSoldOut, productHoverImage } from "@/lib/products";
-import { isHoodieCategorySlug, toPublicProgressivePayload } from "@/lib/progressivePricing";
 import { sortSizeStocks } from "@/lib/productSizesDisplay";
 import { chartSupportsFinder, recommendSize, type SizeChart } from "@/lib/sizeCharts";
 import type { CartLine, Product } from "@/lib/types";
-
-type ProgressivePublic = ReturnType<typeof toPublicProgressivePayload>;
 
 type PackQty = 1 | 2 | 3;
 
@@ -43,12 +40,10 @@ export function ProductPurchasePanel({
   product,
   variants = [],
   sizeChart = null,
-  progressiveInitial = null,
 }: {
   product: Product;
   variants?: Product[];
   sizeChart?: SizeChart | null;
-  progressiveInitial?: ProgressivePublic | null;
 }) {
   const router = useRouter();
   const { addLine, toggleWishlist, wishlist, hydrated, shippingRate } = useStore();
@@ -107,16 +102,10 @@ export function ProductPurchasePanel({
     );
   };
 
-  const showProgressive = isHoodieCategorySlug(product.categorySlug);
-  const [liveProgressive, setLiveProgressive] = useState<ProgressivePublic | null>(
-    progressiveInitial?.enabled ? progressiveInitial : null,
-  );
-
   useEffect(() => {
     const contentId = metaCatalogContentId(product);
     if (!contentId) return;
-    const viewedPrice =
-      liveProgressive?.enabled === true ? liveProgressive.currentPrice : effectivePrice(product);
+    const viewedPrice = effectivePrice(product);
     trackMeta("ViewContent", {
       content_ids: [contentId],
       content_name: product.name,
@@ -124,20 +113,14 @@ export function ProductPurchasePanel({
       content_category: product.categorySlug,
       contents: [{ id: contentId, quantity: 1, item_price: viewedPrice }],
       value: viewedPrice,
-      ...(liveProgressive?.enabled
-        ? { price_level: liveProgressive.level, current_price: liveProgressive.currentPrice }
-        : {}),
     });
-    // Fire once per product identity; live price is attached when available on first paint.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-firing ViewContent on every poll
-  }, [product.id, product.slug, product.name, product.categorySlug]);
+  }, [product.id, product.slug, product.name, product.categorySlug, product.price, product.salePrice]);
 
   const comingSoon = isComingSoon(product);
   const soldOut = !comingSoon && isSoldOut(product);
   const catalogPrice = effectivePrice(product);
-  const price =
-    liveProgressive?.enabled === true ? liveProgressive.currentPrice : catalogPrice;
-  const onSale = liveProgressive?.enabled !== true && price < product.price;
+  const price = catalogPrice;
+  const onSale = price < product.price;
   const saved = hydrated && wishlist.includes(product.id);
   const selectedStock = product.sizes.find((entry) => entry.size === size)?.stock ?? 0;
   const locked = comingSoon || soldOut;
@@ -175,20 +158,15 @@ export function ProductPurchasePanel({
     }
 
     if (!size) return null;
-    return [
-      {
-        productId: product.id,
-        slug: product.slug,
-        name: product.name,
-        unitPrice: price,
-        compareAtPrice: onSale ? product.price : null,
-        image: product.images[0],
-        hoverImage: productHoverImage(product.images),
-        size,
-        colorway: product.colorway,
-        quantity,
-      },
-    ];
+    /* Qty 2/3 via +/- must get the same pack deal as the pack toggle (e.g. 2 hoodies = 130). */
+    const base = buildCartLine(
+      product,
+      size,
+      quantity,
+      price,
+      onSale ? product.price : null,
+    );
+    return applyPackPricing([base], [deal]);
     // colourOptions / slots are the live selectors; productById closes over them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -318,8 +296,11 @@ export function ProductPurchasePanel({
     : size
       ? `Size ${size}${quantity > 1 ? ` · ×${quantity}` : ""}`
       : "Pick your size";
-  const stickyPrice =
-    packMode && packTotal != null ? packTotal : price * (size ? quantity : 1);
+  const stickyPrice = orderLines
+    ? orderLines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)
+    : packMode && packTotal != null
+      ? packTotal
+      : price * (size ? quantity : 1);
 
   const save2 = deal?.two != null ? packSavings(price, deal.two, 2) : 0;
   const save3 = deal?.three != null ? packSavings(price, deal.three, 3) : 0;
@@ -417,16 +398,6 @@ export function ProductPurchasePanel({
           {soldOut ? <span className="font-bold text-[color:#e11d2e]"> — Sold Out</span> : null}
         </p>
       )}
-
-      {showProgressive ? (
-        <ProgressivePriceMeter
-          initial={progressiveInitial}
-          fallbackPrice={catalogPrice}
-          onUpdate={(payload) => {
-            if (payload.enabled) setLiveProgressive(payload);
-          }}
-        />
-      ) : null}
 
       {packEligible && !comingSoon && !soldOut && deal ? (
         <div className="pack-toggle mt-4" role="radiogroup" aria-label="Choose pack">
